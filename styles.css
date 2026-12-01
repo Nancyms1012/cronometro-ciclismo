@@ -189,3 +189,18 @@ body { padding-top: calc(var(--barra-h) + 10px); }
 }
 
 .badge-tipo-evento { background: #0f3460; color: #eaeaea; border: 1px solid #e94560; border-radius: 12px; padding: 3px 12px; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; }
+
+/* ===== Modo por vueltas (XCC / XCO / XCE) ===== */
+.col-vueltas { display: none; }
+body.modo-vueltas .col-vueltas { display: table-cell; text-align: center; }
+.config-vueltas { margin-top: 12px; padding-top: 10px; border-top: 1px solid #0f3460; }
+.config-vueltas[hidden] { display: none; }
+.subtitulo-config { color: #8e44ad; font-size: 0.95rem; margin-bottom: 8px; }
+.input-config-vueltas { width: 80px; padding: 6px 8px; border: 1px solid #0f3460; border-radius: 6px; background: #1a1a2e; color: #eaeaea; font-size: 0.9rem; }
+.ultimas-vueltas { margin-top: 8px; }
+.ultimas-titulo { color: #aaa; font-size: 0.8rem; margin-bottom: 4px; text-transform: uppercase; }
+.vuelta-item { display: flex; gap: 10px; align-items: center; padding: 5px 10px; background: #0d1b2a; border-left: 3px solid #27ae60; border-radius: 6px; margin-bottom: 3px; font-size: 0.85rem; }
+.vuelta-item .v-dorsal { font-weight: bold; color: #e94560; min-width: 45px; }
+.vuelta-item .v-nombre { flex: 1; color: #ccc; }
+.vuelta-item .v-num { background: #27ae60; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 0.75rem; font-weight: bold; }
+.vuelta-item .v-tiempo { font-family: monospace; color: #00ff88; }

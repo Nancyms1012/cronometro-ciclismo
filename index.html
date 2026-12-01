@@ -157,6 +157,7 @@
                     </div>
                 </div>
                 <div id="salidas-container"></div>
+                <div id="config-vueltas" class="config-vueltas" hidden></div>
                 <div class="salida-accion" style="margin-top:15px;">
                     <button class="btn btn-iniciar" onclick="marcarSalidaAhora()" style="font-size:0.9rem;padding:10px 15px;width:100%;">MARCAR SALIDA AHORA</button>
                 </div>
@@ -179,7 +180,7 @@
 
             <!-- Seccion 5: Registro de llegadas (solo dorsal, sin bolitas) -->
             <section class="seccion">
-                <h2>5. Registrar Llegadas</h2>
+                <h2 id="titulo-registro">5. Registrar Llegadas</h2>
                 <div class="form-inline llegada-form">
                     <div class="form-grupo">
                         <label for="dorsal-llegada">Dorsal #:</label>
@@ -190,6 +191,7 @@
                 <div class="contador-pendientes">
                     <span class="pendientes-numero" id="num-pendientes">0</span> corredores en ruta
                 </div>
+                <div id="ultimas-vueltas" class="ultimas-vueltas"></div>
             </section>
 
             </div><!-- fin grupo-carrera -->
@@ -218,7 +220,7 @@
             <!-- Correccion de llegadas -->
             <section class="seccion">
                 <h2>8. Correcciones de Llegada</h2>
-                <p class="instruccion">Eliminar una llegada erronea o modificar el tiempo de un corredor.</p>
+                <p class="instruccion" id="ayuda-correcciones">Eliminar una llegada erronea o modificar el tiempo de un corredor.</p>
                 <div class="form-inline">
                     <div class="form-grupo">
                         <label for="dorsal-corregir">Dorsal #:</label>
@@ -268,6 +270,7 @@
                                 <th>Equipo</th>
                                 <th>Categoria</th>
                                 <th>Evento</th>
+                                <th class="col-vueltas">Vueltas</th>
                                 <th>Lic.</th>
                                 <th>T. Crono</th>
                                 <th>T. Real</th>

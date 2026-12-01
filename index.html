@@ -15,6 +15,7 @@
         <nav class="tabs-principales">
             <button type="button" class="tab-btn" id="tab-btn-config" data-tab="config">Configuraciones</button>
             <button type="button" class="tab-btn" id="tab-btn-carrera" data-tab="carrera">Carrera</button>
+            <button type="button" class="tab-btn" id="tab-btn-ajustes" data-tab="ajustes">Ajustes en carrera</button>
         </nav>
     </div>
 
@@ -155,6 +156,9 @@
                 </div>
             </section>
 
+            </div><!-- fin grupo-carrera -->
+
+            <div class="grupo-ajustes">
             <!-- Seccion 6: Control de Carrera -->
             <section class="seccion">
                 <h2>6. Control de Carrera (DNS / DNF / DSQ)</h2>
@@ -175,11 +179,6 @@
                     <p class="placeholder-text">No hay corredores marcados</p>
                 </div>
             </section>
-            </div><!-- fin grupo-carrera -->
-        </div>
-
-        <!-- PANEL DERECHO: Resultados y premiacion -->
-        <div class="panel-derecho">
             <!-- Correccion de llegadas -->
             <section class="seccion">
                 <h2>Correcciones de Llegada</h2>
@@ -204,6 +203,11 @@
                 </div>
             </section>
 
+            </div><!-- fin grupo-ajustes -->
+        </div>
+
+        <!-- PANEL DERECHO: Resultados y premiacion -->
+        <div class="panel-derecho">
             <!-- Clasificacion General -->
             <section class="seccion">
                 <h2>7. Clasificacion General</h2>
@@ -277,7 +281,7 @@
         var layout = document.getElementById('layout-principal');
         var botones = document.querySelectorAll('.tabs-principales .tab-btn');
         function mostrarTab(tab) {
-            layout.classList.toggle('tab-config', tab === 'config');
+            layout.setAttribute('data-tab', tab);
             botones.forEach(function (b) { b.classList.toggle('activo', b.dataset.tab === tab); });
             try { localStorage.setItem('cronometro_tab', tab); } catch (e) {}
         }
@@ -286,7 +290,7 @@
         });
         var guardado = null;
         try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}
-        mostrarTab(guardado === 'carrera' ? 'carrera' : 'config');
+        mostrarTab(guardado === 'carrera' || guardado === 'ajustes' ? guardado : 'config');
     })();
     </script>
 </body>

@@ -67,6 +67,14 @@
                         <datalist id="lista-categorias"></datalist>
                     </div>
                     <div class="form-grupo">
+                        <label for="sexo-corredor">Sexo:</label>
+                        <select id="sexo-corredor">
+                            <option value="">--</option>
+                            <option value="M">Masculino</option>
+                            <option value="F">Femenino</option>
+                        </select>
+                    </div>
+                    <div class="form-grupo">
                         <label for="evento-corredor">Evento:</label>
                         <input type="text" id="evento-corredor" placeholder="Ej: Reto" list="lista-eventos">
                         <datalist id="lista-eventos"></datalist>
@@ -86,7 +94,7 @@
                         <button class="btn btn-plantilla" onclick="descargarPlantilla()">Descargar plantilla</button>
                         <input type="file" id="archivo-csv" accept=".csv,.xls,.xlsx" style="display:none">
                     </div>
-                    <p class="importar-ayuda">Formato: <strong>Dorsal, Nombre, Equipo, Categoria, Evento</strong></p>
+                    <p class="importar-ayuda">Formato: <strong>Dorsal, Nombre, Equipo, Categoria, Evento, Sexo (M/F)</strong></p>
                 </div>
                 <p class="contador" style="margin-top:10px;">Corredores registrados: <span id="total-corredores">0</span></p>
                 <!-- Buscar, editar, borrar -->
@@ -251,6 +259,11 @@
             <section class="seccion sec-premiacion">
                 <h2>9. Premiacion - Top 5 por Categoria</h2>
                 <div class="resultados-controles">
+                    <select id="filtro-sexo-premiacion" class="select-evento" onchange="renderizarPremiacion()">
+                        <option value="todos">-- Ambos sexos --</option>
+                        <option value="M">Masculino</option>
+                        <option value="F">Femenino</option>
+                    </select>
                     <button class="btn btn-exportar" onclick="exportarPremiacion()">Exportar Premiacion CSV</button>
                 </div>
                 <div id="premiacion-container"></div>

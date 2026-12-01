@@ -25,6 +25,7 @@ const inputEquipo = document.getElementById('equipo');
 const inputCategoriaCorredor = document.getElementById('categoria-corredor');
 const inputEventoCorredor = document.getElementById('evento-corredor');
 const inputLicenciaCorredor = document.getElementById('licencia-corredor');
+const inputSexoCorredor = document.getElementById('sexo-corredor');
 const btnAgregarCorredor = document.getElementById('btn-agregar-corredor');
 const totalCorredores = document.getElementById('total-corredores');
 const tiempoDisplay = document.getElementById('tiempo-display');
@@ -198,6 +199,15 @@ function renderizarTodo() {
     renderizarEstados();
 }
 
+// --- Sexo: normalizar valores (M/F) ---
+function normalizarSexo(v) {
+    const t = String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (['m', 'masculino', 'hombre', 'varon', 'h', 'male', 'masc'].includes(t)) return 'M';
+    if (['f', 'femenino', 'mujer', 'female', 'dama', 'damas', 'fem'].includes(t)) return 'F';
+    return '';
+}
+function etiquetaSexo(s) { return s === 'M' ? 'Masculino' : (s === 'F' ? 'Femenino' : ''); }
+
 // --- Corredores ---
 function agregarCorredor() {
     const dorsal = inputDorsal.value.trim();
@@ -206,9 +216,10 @@ function agregarCorredor() {
     const categoria = inputCategoriaCorredor.value.trim();
     const evento = inputEventoCorredor.value.trim();
     const licencia = inputLicenciaCorredor.value;
+    const sexo = inputSexoCorredor.value;
     if (!dorsal || !nombre) { mostrarNotificacion('Dorsal y nombre son obligatorios', 'error'); return; }
     if (corredores.find(c => c.dorsal === dorsal)) { mostrarNotificacion(`Dorsal #${dorsal} ya existe`, 'error'); return; }
-    corredores.push({ dorsal, nombre, equipo, categoria, evento, licencia });
+    corredores.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo });
     renderizarCorredores(); renderizarBotonesRapidos(); renderizarPendientes();
     actualizarDatalists(); renderizarSalidas();
     inputDorsal.value = ''; inputNombreCorredor.value = ''; inputEquipo.value = '';
@@ -240,12 +251,15 @@ function editarCorredor(dorsal) {
     if (nuevoEvento === null) return;
     const nuevaLicencia = prompt('Licencia Federacion (Si/No):', corredor.licencia || 'No');
     if (nuevaLicencia === null) return;
+    const nuevoSexo = prompt('Sexo (M/F, vacio si no aplica):', corredor.sexo || '');
+    if (nuevoSexo === null) return;
 
     corredor.nombre = nuevoNombre || corredor.nombre;
     corredor.equipo = nuevoEquipo;
     corredor.categoria = nuevaCategoria;
     corredor.evento = nuevoEvento;
     corredor.licencia = (nuevaLicencia.toLowerCase() === 'si' || nuevaLicencia.toLowerCase() === 'sí') ? 'Si' : 'No';
+    corredor.sexo = normalizarSexo(nuevoSexo);
 
     // Actualizar tambien en llegadas si ya cruzo la meta
     const llegada = llegadas.find(l => l.dorsal === dorsal);
@@ -255,6 +269,7 @@ function editarCorredor(dorsal) {
         llegada.categoria = corredor.categoria;
         llegada.evento = corredor.evento;
         llegada.licencia = corredor.licencia;
+        llegada.sexo = corredor.sexo;
     }
 
     renderizarCorredores(); renderizarTabla(); actualizarDatalists();
@@ -299,9 +314,9 @@ function buscarYBorrarCorredor() {
 function exportarBaseDatos() {
     if (corredores.length === 0) { mostrarNotificacion('No hay corredores registrados', 'error'); return; }
     const nombre = inputNombreCarrera.value || 'Carrera';
-    let csv = 'Dorsal,Nombre,Equipo,Categoria,Evento,Licencia\n';
+    let csv = 'Dorsal,Nombre,Equipo,Categoria,Evento,Licencia,Sexo\n';
     corredores.forEach(c => {
-        csv += `${c.dorsal},"${c.nombre}","${c.equipo || ''}","${c.categoria || ''}","${c.evento || ''}","${c.licencia || 'No'}"\n`;
+        csv += `${c.dorsal},"${c.nombre}","${c.equipo || ''}","${c.categoria || ''}","${c.evento || ''}","${c.licencia || 'No'}","${c.sexo || ''}"\n`;
     });
     descargarCSV(csv, `base_datos_corredores_${nombre.replace(/\s+/g, '_')}`);
 }
@@ -369,7 +384,7 @@ function registrarLlegada(dorsalParam) {
         posicion: llegadas.length + 1,
         dorsal: corredor.dorsal, nombre: corredor.nombre,
         equipo: corredor.equipo, categoria: corredor.categoria,
-        evento: corredor.evento, licencia: corredor.licencia || 'No',
+        evento: corredor.evento, licencia: corredor.licencia || 'No', sexo: corredor.sexo || '',
         tiempo: tiempoCrono, tiempoReal: tiempoReal,
         tiempoFormateado: formatearTiempo(tiempoCrono),
         tiempoRealFormateado: formatearTiempo(tiempoReal)
@@ -471,32 +486,50 @@ function renderizarResultadosCategoria() {
 
 
 // --- Premiacion: solo categorias completas (verdes) ---
+// Devuelve [{cat, top5}] aplicando el filtro de sexo ('todos', 'M' o 'F').
+function construirPremiacion(filtroSexo) {
+    const sexoDe = {};
+    corredores.forEach(c => { sexoDe[c.dorsal] = c.sexo || ''; });
+    const coincide = (dorsal, sexoPropio) => filtroSexo === 'todos' || (sexoDe[dorsal] !== undefined ? sexoDe[dorsal] : (sexoPropio || '')) === filtroSexo;
+
+    const totalPorCat = {};
+    corredores.filter(c => filtroSexo === 'todos' || (c.sexo || '') === filtroSexo)
+        .forEach(c => { const cat = c.categoria || 'Sin categoria'; totalPorCat[cat] = (totalPorCat[cat] || 0) + 1; });
+
+    const llegadasPorCat = {};
+    llegadas.filter(l => coincide(l.dorsal, l.sexo)).forEach(l => {
+        const cat = l.categoria || 'Sin categoria';
+        if (!llegadasPorCat[cat]) llegadasPorCat[cat] = [];
+        llegadasPorCat[cat].push(l);
+    });
+
+    const resultado = [];
+    Object.keys(totalPorCat).sort().forEach(cat => {
+        const grupo = (llegadasPorCat[cat] || []).slice().sort((a, b) => a.tiempoReal - b.tiempoReal);
+        const necesarios = Math.min(5, totalPorCat[cat]);
+        if (!(grupo.length >= necesarios && necesarios > 0)) return;
+        resultado.push({ cat, top5: grupo.slice(0, 5) });
+    });
+    return resultado;
+}
+
+function filtroSexoPremiacion() {
+    const el = document.getElementById('filtro-sexo-premiacion');
+    return el ? el.value : 'todos';
+}
+
 function renderizarPremiacion() {
     const container = document.getElementById('premiacion-container');
     if (llegadas.length === 0) { container.innerHTML = '<p class="placeholder-text">Inicia la carrera</p>'; return; }
 
-    const totalPorCat = {};
-    corredores.forEach(c => { const cat = c.categoria || 'Sin categoria'; totalPorCat[cat] = (totalPorCat[cat] || 0) + 1; });
-
-    const llegadasPorCat = {};
-    llegadas.forEach(l => { const cat = l.categoria || 'Sin categoria'; if (!llegadasPorCat[cat]) llegadasPorCat[cat] = []; llegadasPorCat[cat].push(l); });
+    const filtro = filtroSexoPremiacion();
+    const sufijo = filtro === 'todos' ? '' : ` - ${etiquetaSexo(filtro)}`;
+    const lista = construirPremiacion(filtro);
 
     let html = '';
-    let hayAlgunaLista = false;
-
-    Object.keys(totalPorCat).sort().forEach(cat => {
-        const grupo = (llegadasPorCat[cat] || []).slice().sort((a, b) => a.tiempoReal - b.tiempoReal);
-        const totalCat = totalPorCat[cat];
-        const necesarios = Math.min(5, totalCat);
-        const lista = grupo.length >= necesarios && necesarios > 0;
-
-        if (!lista) return;
-        hayAlgunaLista = true;
-
-        const top5 = grupo.slice(0, 5);
+    lista.forEach(({ cat, top5 }) => {
         const primerReal = top5[0].tiempoReal;
-
-        html += `<div class="premiacion-card"><h3>${cat} <span class="estado-premiacion">LISTA PARA PREMIAR</span></h3>
+        html += `<div class="premiacion-card"><h3>${cat}${sufijo} <span class="estado-premiacion">LISTA PARA PREMIAR</span></h3>
             <div class="tabla-container"><table>
             <thead><tr><th>Pos.</th><th>Dorsal</th><th>Nombre</th><th>Equipo</th><th>T. Real</th><th>Dif.</th></tr></thead><tbody>`;
         top5.forEach((l, i) => {
@@ -506,7 +539,7 @@ function renderizarPremiacion() {
         html += '</tbody></table></div></div>';
     });
 
-    if (!hayAlgunaLista) html = '<p class="placeholder-text">Ninguna categoria lista para premiar aun</p>';
+    if (!lista.length) html = '<p class="placeholder-text">Ninguna categoria lista para premiar aun</p>';
     container.innerHTML = html;
 }
 
@@ -649,27 +682,26 @@ function exportarSinRegistro() {
 function exportarPremiacion() {
     if (llegadas.length === 0) { mostrarNotificacion('No hay resultados', 'error'); return; }
     const nombre = inputNombreCarrera.value || 'Carrera';
-    const totalPorCat = {};
-    corredores.forEach(c => { const cat = c.categoria || 'Sin cat'; totalPorCat[cat] = (totalPorCat[cat] || 0) + 1; });
-    const llegadasPorCat = {};
-    llegadas.forEach(l => { const cat = l.categoria || 'Sin cat'; if (!llegadasPorCat[cat]) llegadasPorCat[cat] = []; llegadasPorCat[cat].push(l); });
+    const filtro = filtroSexoPremiacion();
+    const lista = construirPremiacion(filtro);
+    if (!lista.length) { mostrarNotificacion('Ninguna categoria lista para premiar con ese filtro', 'error'); return; }
+    const sexoDe = {};
+    corredores.forEach(c => { sexoDe[c.dorsal] = c.sexo || ''; });
 
     let csv = `Premiacion Top 5 - ${nombre}\nFecha: ${new Date().toLocaleDateString('es-ES')}\n`;
-    Object.keys(totalPorCat).sort().forEach(cat => {
-        const grupo = (llegadasPorCat[cat] || []).slice().sort((a, b) => a.tiempoReal - b.tiempoReal);
-        const totalCat = totalPorCat[cat];
-        const necesarios = Math.min(5, totalCat);
-        if (grupo.length < necesarios) return;
-        const top5 = grupo.slice(0, 5);
+    if (filtro !== 'todos') csv += `Sexo: ${etiquetaSexo(filtro)}\n`;
+    lista.forEach(({ cat, top5 }) => {
         const primerReal = top5[0].tiempoReal;
         csv += `\n--- ${cat} (LISTA PARA PREMIAR) ---\n`;
-        csv += 'Pos,Dorsal,Nombre,Equipo,Tiempo Real,Diferencia\n';
+        csv += 'Pos,Dorsal,Nombre,Equipo,Sexo,Tiempo Real,Diferencia\n';
         top5.forEach((l, i) => {
             const dif = i === 0 ? '-' : `+${formatearTiempo(l.tiempoReal - primerReal)}`;
-            csv += `${i+1},${l.dorsal},"${l.nombre}","${l.equipo||''}",${l.tiempoRealFormateado},${dif}\n`;
+            const sx = sexoDe[l.dorsal] !== undefined ? sexoDe[l.dorsal] : (l.sexo || '');
+            csv += `${i+1},${l.dorsal},"${l.nombre}","${l.equipo||''}",${sx},${l.tiempoRealFormateado},${dif}\n`;
         });
     });
-    descargarCSV(csv, `premiacion_${nombre.replace(/\s+/g,'_')}`);
+    const suf = filtro === 'todos' ? '' : `_${etiquetaSexo(filtro)}`;
+    descargarCSV(csv, `premiacion_${nombre.replace(/\s+/g,'_')}${suf}`);
 }
 
 function descargarCSV(csv, nombreArchivo) {
@@ -825,7 +857,7 @@ function generarPDFPorCategoria() {
 
 // --- Importar CSV ---
 function descargarPlantilla() {
-    const p = 'Dorsal,Nombre,Equipo,Categoria,Evento\n1,Juan Perez,Equipo Rojo,Elite,Reto\n2,Maria Garcia,Equipo Azul,Sub-23,Reto\n3,Carlos Lopez,Club Verde,Master,Endurance\n4,Ana Martinez,Club Ciclista,Elite F,Endurance\n';
+    const p = 'Dorsal,Nombre,Equipo,Categoria,Evento,Sexo\n1,Juan Perez,Equipo Rojo,Elite,Reto,M\n2,Maria Garcia,Equipo Azul,Sub-23,Reto,F\n3,Carlos Lopez,Club Verde,Master,Endurance,M\n4,Ana Martinez,Club Ciclista,Elite F,Endurance,F\n';
     const blob = new Blob([p], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
     link.download = 'plantilla_corredores.csv'; link.click();
@@ -876,6 +908,7 @@ function parsearCSV(texto) {
     const iE = enc.findIndex(h => h.includes('equipo') || h.includes('team') || h.includes('club'));
     const iC = enc.findIndex(h => h.includes('categoria') || h.includes('category') || h.includes('cat'));
     const iEv = enc.findIndex(h => h.includes('evento') || h.includes('event') || h.includes('modalidad'));
+    const iSexo = enc.findIndex(h => h === 'sexo' || h === 'sex' || h === 'genero' || h === 'género' || h === 'gender');
     const iLic = enc.findIndex(h => h.includes('licencia') || h.includes('lic') || h.includes('federacion'));
 
     const resultados = [];
@@ -883,22 +916,24 @@ function parsearCSV(texto) {
     for (let i = inicio; i < lineas.length; i++) {
         const cols = parsearLineaCSV(lineas[i], sep);
         if (cols.length < 2) continue;
-        let dorsal, nombre, equipo, categoria, evento, licencia;
+        let dorsal, nombre, equipo, categoria, evento, licencia, sexo;
         if (iD !== -1 && iN !== -1) {
             dorsal = (cols[iD] || '').trim(); nombre = (cols[iN] || '').trim();
             equipo = iE !== -1 ? (cols[iE] || '').trim() : '';
             categoria = iC !== -1 ? (cols[iC] || '').trim() : '';
             evento = iEv !== -1 ? (cols[iEv] || '').trim() : '';
             licencia = iLic !== -1 ? (cols[iLic] || '').trim() : '';
+            sexo = iSexo !== -1 ? normalizarSexo(cols[iSexo]) : '';
         } else {
             dorsal = cols[0].trim(); nombre = cols[1].trim();
             equipo = cols[2] ? cols[2].trim() : '';
             categoria = cols[3] ? cols[3].trim() : '';
             evento = cols[4] ? cols[4].trim() : '';
             licencia = cols[5] ? cols[5].trim() : '';
+            sexo = cols[6] ? normalizarSexo(cols[6]) : '';
         }
         if (!dorsal || !nombre || isNaN(dorsal)) continue;
-        resultados.push({ dorsal, nombre, equipo, categoria, evento, licencia });
+        resultados.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo });
     }
     return resultados;
 }
@@ -917,13 +952,13 @@ function parsearLineaCSV(linea, sep) {
 function mostrarPrevisualizacion(importados) {
     const cats = [...new Set(importados.map(c => c.categoria).filter(c => c))];
     const evts = [...new Set(importados.map(c => c.evento).filter(e => e))];
-    let tabla = importados.map(c => `<tr><td>${c.dorsal}</td><td>${c.nombre}</td><td>${c.equipo||'-'}</td><td>${c.categoria||'-'}</td><td>${c.evento||'-'}</td><td>${c.licencia||'-'}</td></tr>`).join('');
+    let tabla = importados.map(c => `<tr><td>${c.dorsal}</td><td>${c.nombre}</td><td>${c.equipo||'-'}</td><td>${c.categoria||'-'}</td><td>${c.evento||'-'}</td><td>${c.licencia||'-'}</td><td>${c.sexo||'-'}</td></tr>`).join('');
     let info = ''; if (cats.length) info += `Categorias: <span>${cats.join(', ')}</span><br>`; if (evts.length) info += `Eventos: <span>${evts.join(', ')}</span>`;
     const tiene = corredores.length > 0;
     const modal = document.createElement('div'); modal.className = 'modal-overlay'; modal.id = 'modal-importar';
     modal.innerHTML = `<div class="modal-content"><h3>Vista previa</h3>
         <p class="modal-info"><span>${importados.length}</span> corredores encontrados. ${info}</p>
-        <table class="modal-tabla"><thead><tr><th>Dorsal</th><th>Nombre</th><th>Equipo</th><th>Cat.</th><th>Evento</th><th>Lic.</th></tr></thead><tbody>${tabla}</tbody></table>
+        <table class="modal-tabla"><thead><tr><th>Dorsal</th><th>Nombre</th><th>Equipo</th><th>Cat.</th><th>Evento</th><th>Lic.</th><th>Sexo</th></tr></thead><tbody>${tabla}</tbody></table>
         <div class="modal-botones">
             <button class="btn btn-cancelar-import" onclick="cerrarModal()">Cancelar</button>
             ${tiene ? `<button class="btn btn-reemplazar-import" onclick="confirmarImportacion('reemplazar')">REEMPLAZAR</button>` : ''}
@@ -941,7 +976,7 @@ function confirmarImportacion(modo) {
     let ok = 0, dup = 0;
     nuevos.forEach(c => {
         if (corredores.find(x => x.dorsal === c.dorsal)) { dup++; }
-        else { corredores.push({ dorsal: c.dorsal, nombre: c.nombre, equipo: c.equipo, categoria: c.categoria, evento: c.evento, licencia: c.licencia || '' }); ok++; }
+        else { corredores.push({ dorsal: c.dorsal, nombre: c.nombre, equipo: c.equipo, categoria: c.categoria, evento: c.evento, licencia: c.licencia || '', sexo: c.sexo || '' }); ok++; }
     });
     const evtsDetectados = [...new Set(nuevos.map(c => c.evento).filter(e => e))];
     if (evtsDetectados.length && !inputEventos.value) inputEventos.value = evtsDetectados.join(', ');

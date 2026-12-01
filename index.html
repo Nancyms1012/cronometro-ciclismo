@@ -12,6 +12,7 @@
             <span></span><span></span><span></span>
         </button>
         <h1>Cronometro Ciclismo</h1>
+        <span id="badge-tipo-evento" class="badge-tipo-evento"></span>
         <nav id="menu-lista" class="menu-lista" hidden>
             <button type="button" data-panel="config">Configuraciones</button>
             <button type="button" data-panel="ajustes">Ajustes en carrera</button>
@@ -42,6 +43,17 @@
             <!-- Seccion 1: Configuracion del Evento -->
             <section class="seccion">
                 <h2>1. Configuracion del Evento</h2>
+                <div class="form-grupo">
+                    <label for="tipo-evento">Tipo de evento:</label>
+                    <select id="tipo-evento">
+                        <option value="Atletismo">Atletismo</option>
+                        <option value="XCM">XCM (Maraton)</option>
+                        <option value="XCC">XCC (Short Track)</option>
+                        <option value="XCO">XCO (Olimpico)</option>
+                        <option value="XCE">XCE (Cyclocross)</option>
+                    </select>
+                    <p id="ayuda-tipo-evento" class="importar-ayuda" style="margin-top:6px;"></p>
+                </div>
                 <div class="form-grupo">
                     <label for="nombre-carrera">Nombre del evento:</label>
                     <input type="text" id="nombre-carrera" placeholder="Ej: Gran Fondo 2026">

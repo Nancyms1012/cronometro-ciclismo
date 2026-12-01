@@ -14,6 +14,15 @@ let tiempoTranscurrido = 0;
 let cronometroInterval = null;
 let carreraEnCurso = false;
 let carreraPausada = false;
+let tipoEvento = 'XCM';   // 'Atletismo' | 'XCM' | 'XCC' | 'XCO' | 'XCE'
+let eventoId = null;      // identificador unico del evento (para separarlo al conectar con Supabase)
+
+function generarIdEvento() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'ev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+// XCC, XCO y XCE se corren por vueltas; Atletismo y XCM (una sola llegada) siguen igual.
+function esModoVueltas() { return ['XCC', 'XCO', 'XCE'].indexOf(tipoEvento) !== -1; }
 
 // --- DOM ---
 const inputNombreCarrera = document.getElementById('nombre-carrera');
@@ -27,6 +36,7 @@ const inputEventoCorredor = document.getElementById('evento-corredor');
 const inputLicenciaCorredor = document.getElementById('licencia-corredor');
 const inputSexoCorredor = document.getElementById('sexo-corredor');
 const btnAgregarCorredor = document.getElementById('btn-agregar-corredor');
+const selectTipoEvento = document.getElementById('tipo-evento');
 const totalCorredores = document.getElementById('total-corredores');
 const tiempoDisplay = document.getElementById('tiempo-display');
 const btnIniciar = document.getElementById('btn-iniciar');
@@ -183,6 +193,7 @@ function nuevaCompetencia() {
     estadosCorredor = {}; corredoresQueSalieron = null;
     tiempoInicio = null; tiempoTranscurrido = 0;
     carreraEnCurso = false; carreraPausada = false;
+    eventoId = null;
     inputNombreCarrera.value = ''; inputDistancia.value = ''; inputEventos.value = '';
     tiempoDisplay.textContent = '00:00:00.000';
     btnIniciar.disabled = false; btnPausar.disabled = true;
@@ -198,6 +209,20 @@ function renderizarTodo() {
     renderizarPremiacion(); actualizarDatalists(); renderizarSalidas();
     renderizarEstados();
 }
+
+// --- Tipo de evento ---
+function aplicarTipoEvento() {
+    selectTipoEvento.value = tipoEvento;
+    document.getElementById('badge-tipo-evento').textContent = tipoEvento;
+    document.getElementById('ayuda-tipo-evento').textContent = esModoVueltas()
+        ? 'Modo por vueltas (XCC / XCO / XCE): en preparacion. Por ahora la carrera funciona igual que en XCM.'
+        : 'Una sola llegada por corredor; clasificacion por tiempo.';
+}
+selectTipoEvento.addEventListener('change', function () {
+    tipoEvento = selectTipoEvento.value;
+    aplicarTipoEvento();
+    guardarDatos();
+});
 
 // --- Sexo: normalizar valores (M/F) ---
 function normalizarSexo(v) {
@@ -1140,7 +1165,9 @@ inputDorsalLlegada.addEventListener('keypress', e => { if (e.key === 'Enter') re
 
 // --- localStorage ---
 function guardarDatos() {
+    if (!eventoId) eventoId = generarIdEvento();
     localStorage.setItem('cronometro-ciclismo', JSON.stringify({
+        eventoId, tipoEvento,
         nombreCarrera: inputNombreCarrera.value, distancia: inputDistancia.value,
         eventos: inputEventos.value, corredores, llegadas, salidasDesfase,
         estadosCorredor, corredoresQueSalieron
@@ -1151,6 +1178,8 @@ function cargarDatos() {
     const d = localStorage.getItem('cronometro-ciclismo');
     if (d) {
         const p = JSON.parse(d);
+        eventoId = p.eventoId || null;
+        tipoEvento = ['Atletismo', 'XCM', 'XCC', 'XCO', 'XCE'].indexOf(p.tipoEvento) !== -1 ? p.tipoEvento : 'XCM';
         inputNombreCarrera.value = p.nombreCarrera || '';
         inputDistancia.value = p.distancia || '';
         inputEventos.value = p.eventos || '';
@@ -1176,4 +1205,5 @@ function cargarDatos() {
 
 setInterval(guardarDatos, 5000);
 cargarDatos();
+aplicarTipoEvento();
 window.addEventListener('beforeunload', guardarDatos);

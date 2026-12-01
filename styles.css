@@ -187,3 +187,5 @@ body { padding-top: calc(var(--barra-h) + 10px); }
     .layout-container[data-tab="config"] .grupo-config,
     .layout-container[data-tab="ajustes"] .grupo-ajustes { grid-template-columns: 1fr; }
 }
+
+.badge-tipo-evento { background: #0f3460; color: #eaeaea; border: 1px solid #e94560; border-radius: 12px; padding: 3px 12px; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; }

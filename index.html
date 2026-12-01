@@ -7,14 +7,21 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="layout-container">
+    <div class="encabezado-app">
+        <header>
+            <h1>Cronometro Ciclismo</h1>
+            <p class="subtitle">Registro de tiempos de competencia</p>
+        </header>
+        <nav class="tabs-principales">
+            <button type="button" class="tab-btn" id="tab-btn-config" data-tab="config">Configuraciones</button>
+            <button type="button" class="tab-btn" id="tab-btn-carrera" data-tab="carrera">Carrera</button>
+        </nav>
+    </div>
+
+    <div class="layout-container" id="layout-principal">
         <!-- PANEL IZQUIERDO: Configuracion y registro -->
         <div class="panel-izquierdo">
-            <header>
-                <h1>Cronometro Ciclismo</h1>
-                <p class="subtitle">Registro de tiempos de competencia</p>
-            </header>
-
+            <div class="grupo-config">
             <!-- Seccion 1: Configuracion del Evento -->
             <section class="seccion">
                 <h2>1. Configuracion del Evento</h2>
@@ -115,7 +122,9 @@
                 </div>
                 <div id="salidas-container"></div>
             </section>
+            </div><!-- fin grupo-config -->
 
+            <div class="grupo-carrera">
             <!-- Seccion 4: Cronometro -->
             <section class="seccion">
                 <h2>4. Cronometro de Carrera</h2>
@@ -164,6 +173,7 @@
                     <p class="placeholder-text">No hay corredores marcados</p>
                 </div>
             </section>
+            </div><!-- fin grupo-carrera -->
         </div>
 
         <!-- PANEL DERECHO: Resultados y premiacion -->
@@ -259,5 +269,23 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="app.js"></script>
+    <script>
+    // Tabs principales: Configuraciones / Carrera (recuerda la ultima usada)
+    (function () {
+        var layout = document.getElementById('layout-principal');
+        var botones = document.querySelectorAll('.tabs-principales .tab-btn');
+        function mostrarTab(tab) {
+            layout.classList.toggle('tab-config', tab === 'config');
+            botones.forEach(function (b) { b.classList.toggle('activo', b.dataset.tab === tab); });
+            try { localStorage.setItem('cronometro_tab', tab); } catch (e) {}
+        }
+        botones.forEach(function (b) {
+            b.addEventListener('click', function () { mostrarTab(b.dataset.tab); });
+        });
+        var guardado = null;
+        try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}
+        mostrarTab(guardado === 'carrera' ? 'carrera' : 'config');
+    })();
+    </script>
 </body>
 </html>

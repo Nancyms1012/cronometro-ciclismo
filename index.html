@@ -16,6 +16,8 @@
             <button type="button" class="tab-btn" id="tab-btn-config" data-tab="config">Configuraciones</button>
             <button type="button" class="tab-btn" id="tab-btn-carrera" data-tab="carrera">Carrera</button>
             <button type="button" class="tab-btn" id="tab-btn-ajustes" data-tab="ajustes">Ajustes en carrera</button>
+            <button type="button" class="tab-btn" id="tab-btn-premiacion" data-tab="premiacion">Premiacion</button>
+            <button type="button" class="tab-btn" id="tab-btn-exportar" data-tab="exportar">Exportar</button>
         </nav>
     </div>
 
@@ -209,7 +211,7 @@
         <!-- PANEL DERECHO: Resultados y premiacion -->
         <div class="panel-derecho">
             <!-- Clasificacion General -->
-            <section class="seccion">
+            <section class="seccion sec-clasif">
                 <h2>8. Clasificacion General</h2>
                 <div class="resultados-controles">
                     <button class="btn btn-iniciar" onclick="refrescarResultados()" style="font-size:0.85rem;padding:7px 12px;">REFRESCAR RESULTADOS</button>
@@ -246,7 +248,7 @@
             </section>
 
             <!-- Premiacion -->
-            <section class="seccion">
+            <section class="seccion sec-premiacion">
                 <h2>9. Premiacion - Top 5 por Categoria</h2>
                 <div class="resultados-controles">
                     <button class="btn btn-exportar" onclick="exportarPremiacion()">Exportar Premiacion CSV</button>
@@ -255,7 +257,7 @@
             </section>
 
             <!-- Resultados por Categoria -->
-            <section class="seccion">
+            <section class="seccion sec-exportar">
                 <h2>10. Exportar por Categoria / Evento</h2>
                 <div class="resultados-controles">
                     <button class="btn btn-exportar" onclick="generarPDFPorCategoria()" style="background:#e74c3c;">PDF por Categoria</button>
@@ -290,7 +292,7 @@
         });
         var guardado = null;
         try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}
-        mostrarTab(guardado === 'carrera' || guardado === 'ajustes' ? guardado : 'config');
+        mostrarTab(['carrera','ajustes','premiacion','exportar'].indexOf(guardado) !== -1 ? guardado : 'config');
     })();
     </script>
 </body>

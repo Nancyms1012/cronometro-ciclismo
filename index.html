@@ -8,17 +8,20 @@
 </head>
 <body>
     <div class="encabezado-app">
-        <header>
-            <h1>Cronometro Ciclismo</h1>
-            <p class="subtitle">Registro de tiempos de competencia</p>
-        </header>
-        <nav class="tabs-principales">
-            <button type="button" class="tab-btn" id="tab-btn-config" data-tab="config">Configuraciones</button>
-            <button type="button" class="tab-btn" id="tab-btn-carrera" data-tab="carrera">Carrera</button>
-            <button type="button" class="tab-btn" id="tab-btn-ajustes" data-tab="ajustes">Ajustes en carrera</button>
-            <button type="button" class="tab-btn" id="tab-btn-premiacion" data-tab="premiacion">Premiacion</button>
-            <button type="button" class="tab-btn" id="tab-btn-exportar" data-tab="exportar">Exportar</button>
+        <button type="button" id="btn-menu" class="btn-menu" aria-label="Menu" aria-expanded="false" aria-controls="menu-lista">
+            <span></span><span></span><span></span>
+        </button>
+        <h1>Cronometro Ciclismo</h1>
+        <nav id="menu-lista" class="menu-lista" hidden>
+            <button type="button" data-panel="config">Configuraciones</button>
+            <button type="button" data-panel="ajustes">Ajustes en carrera</button>
+            <button type="button" data-panel="premiacion">Premiacion</button>
+            <button type="button" data-panel="exportar">Exportar</button>
         </nav>
+    </div>
+    <div id="panel-barra" class="panel-barra" hidden>
+        <span id="panel-titulo"></span>
+        <button type="button" id="panel-cerrar" aria-label="Cerrar panel">&#10005;</button>
     </div>
 
     <div class="layout-container" id="layout-principal">
@@ -291,21 +294,62 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="app.js"></script>
     <script>
-    // Tabs principales: Configuraciones / Carrera (recuerda la ultima usada)
+    // Menu (icono de barras) y panel flotante: la pantalla de Carrera nunca se oculta
     (function () {
-        var layout = document.getElementById('layout-principal');
-        var botones = document.querySelectorAll('.tabs-principales .tab-btn');
-        function mostrarTab(tab) {
-            layout.setAttribute('data-tab', tab);
-            botones.forEach(function (b) { b.classList.toggle('activo', b.dataset.tab === tab); });
-            try { localStorage.setItem('cronometro_tab', tab); } catch (e) {}
+        var btnMenu = document.getElementById('btn-menu');
+        var menu = document.getElementById('menu-lista');
+        var barra = document.getElementById('panel-barra');
+        var titulo = document.getElementById('panel-titulo');
+        var cerrar = document.getElementById('panel-cerrar');
+        var tira = document.querySelector('.grupo-carrera');
+        var barraApp = document.querySelector('.encabezado-app');
+        var paneles = {
+            config:     { titulo: 'Configuraciones',    sel: '.grupo-config' },
+            ajustes:    { titulo: 'Ajustes en carrera', sel: '.grupo-ajustes' },
+            premiacion: { titulo: 'Premiacion',         sel: '.sec-premiacion' },
+            exportar:   { titulo: 'Exportar',           sel: '.sec-exportar' }
+        };
+        var abierto = null;
+
+        function ubicar() {
+            // El panel empieza justo debajo de la barra superior y de la tira fija
+            // del cronometro + dorsal, para no taparlos (pantallas anchas).
+            var top = barraApp.offsetHeight;
+            if (window.innerWidth >= 900) top += tira.offsetHeight + 10;
+            document.documentElement.style.setProperty('--panel-top', top + 'px');
         }
-        botones.forEach(function (b) {
-            b.addEventListener('click', function () { mostrarTab(b.dataset.tab); });
+        function cerrarMenu() { menu.hidden = true; btnMenu.setAttribute('aria-expanded', 'false'); }
+        function cerrarPanel() {
+            Object.keys(paneles).forEach(function (k) {
+                document.querySelectorAll(paneles[k].sel).forEach(function (el) { el.classList.remove('flotante-activo'); });
+            });
+            barra.hidden = true; abierto = null;
+        }
+        function abrirPanel(nombre) {
+            if (abierto === nombre) { cerrarPanel(); return; }
+            cerrarPanel(); ubicar();
+            document.querySelectorAll(paneles[nombre].sel).forEach(function (el) { el.classList.add('flotante-activo'); });
+            titulo.textContent = paneles[nombre].titulo;
+            barra.hidden = false; abierto = nombre;
+        }
+
+        btnMenu.addEventListener('click', function (e) {
+            e.stopPropagation();
+            menu.hidden = !menu.hidden;
+            btnMenu.setAttribute('aria-expanded', String(!menu.hidden));
         });
-        var guardado = null;
-        try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}
-        mostrarTab(['carrera','ajustes','premiacion','exportar'].indexOf(guardado) !== -1 ? guardado : 'config');
+        menu.querySelectorAll('button').forEach(function (b) {
+            b.addEventListener('click', function () { abrirPanel(b.dataset.panel); cerrarMenu(); });
+        });
+        cerrar.addEventListener('click', cerrarPanel);
+        document.addEventListener('click', function (e) {
+            if (!menu.hidden && !menu.contains(e.target) && e.target !== btnMenu) cerrarMenu();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { if (!menu.hidden) cerrarMenu(); else cerrarPanel(); }
+        });
+        window.addEventListener('resize', function () { if (abierto) ubicar(); });
+        ubicar();
     })();
     </script>
 </body>

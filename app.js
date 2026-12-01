@@ -99,7 +99,7 @@ function renderizarUltimasVueltas() {
     const cont = document.getElementById('ultimas-vueltas');
     if (!cont) return;
     if (!esModoVueltas() || pasos.length === 0) { cont.innerHTML = ''; return; }
-    const filas = pasos.slice(-6).reverse().map(p => {
+    const filas = pasos.slice(-3).reverse().map(p => {
         const c = corredores.find(x => x.dorsal === p.dorsal);
         const propios = pasos.filter(x => x.dorsal === p.dorsal).sort((x, y) => x.tiempo - y.tiempo);
         const idx = propios.indexOf(p);
@@ -178,6 +178,7 @@ function formatearTiempo(ms) {
 }
 
 function mostrarNotificacion(mensaje, tipo = 'info') {
+    document.querySelectorAll('.notificacion').forEach(x => x.remove());
     const n = document.createElement('div');
     n.className = `notificacion ${tipo}`;
     n.textContent = mensaje;

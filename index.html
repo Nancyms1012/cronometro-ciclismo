@@ -21,10 +21,21 @@
     </div>
     <div id="panel-barra" class="panel-barra" hidden>
         <span id="panel-titulo"></span>
-        <button type="button" id="panel-cerrar" aria-label="Cerrar panel">&times;</button>
+        <span class="panel-acciones">
+            <button type="button" id="panel-expandir" class="panel-expandir" title="Abrir en pagina completa">Pagina completa</button>
+            <button type="button" id="panel-cerrar" aria-label="Cerrar panel">&times;</button>
+        </span>
     </div>
 
-    <div class="layout-container" id="layout-principal">
+    <nav class="tabs-principales">
+        <button type="button" class="tab-btn" data-tab="config">Configuraciones</button>
+        <button type="button" class="tab-btn" data-tab="carrera">Carrera</button>
+        <button type="button" class="tab-btn" data-tab="ajustes">Ajustes en carrera</button>
+        <button type="button" class="tab-btn" data-tab="premiacion">Premiacion</button>
+        <button type="button" class="tab-btn" data-tab="exportar">Exportar</button>
+    </nav>
+
+    <div class="layout-container" id="layout-principal" data-tab="carrera">
         <!-- PANEL IZQUIERDO: Configuracion y registro -->
         <div class="panel-izquierdo">
             <div class="grupo-config">
@@ -294,13 +305,16 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="app.js"></script>
     <script>
-    // Menu (icono de barras) y panel flotante: la pantalla de Carrera nunca se oculta
+    // Pestañas (pagina completa) + menu de barras (panel flotante sobre Carrera)
     (function () {
+        var layout = document.getElementById('layout-principal');
+        var tabBtns = document.querySelectorAll('.tabs-principales .tab-btn');
         var btnMenu = document.getElementById('btn-menu');
         var menu = document.getElementById('menu-lista');
         var barra = document.getElementById('panel-barra');
         var titulo = document.getElementById('panel-titulo');
         var cerrar = document.getElementById('panel-cerrar');
+        var expandir = document.getElementById('panel-expandir');
         var tira = document.querySelector('.grupo-carrera');
         var barraApp = document.querySelector('.encabezado-app');
         var paneles = {
@@ -309,13 +323,15 @@
             premiacion: { titulo: 'Premiacion',         sel: '.sec-premiacion' },
             exportar:   { titulo: 'Exportar',           sel: '.sec-exportar' }
         };
+        var tabs = ['config', 'carrera', 'ajustes', 'premiacion', 'exportar'];
         var abierto = null;
 
         function ubicar() {
-            // El panel empieza justo debajo de la barra superior y de la tira fija
-            // del cronometro + dorsal, para no taparlos (pantallas anchas).
+            // El panel empieza justo debajo de la tira fija del cronometro + dorsal
             var top = barraApp.offsetHeight;
-            if (window.innerWidth >= 900) top += tira.offsetHeight + 10;
+            if (window.innerWidth >= 900 && layout.getAttribute('data-tab') === 'carrera') {
+                top = Math.max(top, tira.getBoundingClientRect().bottom + 10);
+            }
             document.documentElement.style.setProperty('--panel-top', top + 'px');
         }
         function cerrarMenu() { menu.hidden = true; btnMenu.setAttribute('aria-expanded', 'false'); }
@@ -325,14 +341,24 @@
             });
             barra.hidden = true; abierto = null;
         }
+        function mostrarTab(tab) {
+            cerrarPanel();
+            layout.setAttribute('data-tab', tab);
+            tabBtns.forEach(function (b) { b.classList.toggle('activo', b.dataset.tab === tab); });
+            try { localStorage.setItem('cronometro_tab', tab); } catch (e) {}
+        }
         function abrirPanel(nombre) {
             if (abierto === nombre) { cerrarPanel(); return; }
+            if (layout.getAttribute('data-tab') !== 'carrera') mostrarTab('carrera');
             cerrarPanel(); ubicar();
             document.querySelectorAll(paneles[nombre].sel).forEach(function (el) { el.classList.add('flotante-activo'); });
             titulo.textContent = paneles[nombre].titulo;
             barra.hidden = false; abierto = nombre;
         }
 
+        tabBtns.forEach(function (b) {
+            b.addEventListener('click', function () { mostrarTab(b.dataset.tab); });
+        });
         btnMenu.addEventListener('click', function (e) {
             e.stopPropagation();
             menu.hidden = !menu.hidden;
@@ -342,6 +368,7 @@
             b.addEventListener('click', function () { abrirPanel(b.dataset.panel); cerrarMenu(); });
         });
         cerrar.addEventListener('click', cerrarPanel);
+        expandir.addEventListener('click', function () { if (abierto) mostrarTab(abierto); });
         document.addEventListener('click', function (e) {
             if (!menu.hidden && !menu.contains(e.target) && e.target !== btnMenu) cerrarMenu();
         });
@@ -349,6 +376,11 @@
             if (e.key === 'Escape') { if (!menu.hidden) cerrarMenu(); else cerrarPanel(); }
         });
         window.addEventListener('resize', function () { if (abierto) ubicar(); });
+        window.addEventListener('scroll', function () { if (abierto) ubicar(); }, { passive: true });
+
+        var guardado = null;
+        try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}
+        mostrarTab(tabs.indexOf(guardado) !== -1 ? guardado : 'carrera');
         ubicar();
     })();
     </script>

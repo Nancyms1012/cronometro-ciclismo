@@ -18,6 +18,7 @@
             <button type="button" data-panel="ajustes">Ajustes en carrera</button>
             <button type="button" data-panel="premiacion">Premiacion</button>
             <button type="button" data-panel="exportar">Exportar</button>
+            <button type="button" data-panel="general" data-requiere-serie hidden>Tabla general</button>
         </nav>
     </div>
     <div id="panel-barra" class="panel-barra" hidden>
@@ -34,6 +35,7 @@
         <button type="button" class="tab-btn" data-tab="ajustes">Ajustes en carrera</button>
         <button type="button" class="tab-btn" data-tab="premiacion">Premiacion</button>
         <button type="button" class="tab-btn" data-tab="exportar">Exportar</button>
+        <button type="button" class="tab-btn" data-tab="general" data-requiere-serie hidden>Tabla general</button>
     </nav>
 
     <div class="layout-container" id="layout-principal" data-tab="carrera">
@@ -53,6 +55,14 @@
                         <option value="XCE">XCE (Cyclocross)</option>
                     </select>
                     <p id="ayuda-tipo-evento" class="importar-ayuda" style="margin-top:6px;"></p>
+                </div>
+                <div class="form-grupo">
+                    <label for="formato-evento">Formato del evento:</label>
+                    <select id="formato-evento">
+                        <option value="unica">Fecha unica</option>
+                        <option value="serie">Serie por fechas (suma de puntos)</option>
+                    </select>
+                    <p id="ayuda-formato-evento" class="importar-ayuda" style="margin-top:6px;"></p>
                 </div>
                 <div class="form-grupo">
                     <label for="nombre-carrera">Nombre del evento:</label>
@@ -246,6 +256,11 @@
             </div><!-- fin grupo-ajustes -->
         </div>
 
+        <!-- TABLA GENERAL (serie por fechas): general.html dentro de la app -->
+        <div class="grupo-general">
+            <iframe id="iframe-general" title="Tabla general de la serie" data-src="general.html" src="about:blank"></iframe>
+        </div>
+
         <!-- PANEL DERECHO: Resultados y premiacion -->
         <div class="panel-derecho">
             <!-- Clasificacion General -->
@@ -341,7 +356,7 @@
             premiacion: { titulo: 'Premiacion',         sel: '.sec-premiacion' },
             exportar:   { titulo: 'Exportar',           sel: '.sec-exportar' }
         };
-        var tabs = ['config', 'carrera', 'ajustes', 'premiacion', 'exportar'];
+        var tabs = ['config', 'carrera', 'ajustes', 'premiacion', 'exportar', 'general'];
         var abierto = null;
 
         function ubicar() {
@@ -360,7 +375,12 @@
             barra.hidden = true; abierto = null;
         }
         function mostrarTab(tab) {
+            if (tab === 'general' && formatoEvento !== 'serie') tab = 'carrera';
             cerrarPanel();
+            if (tab === 'general') {
+                var fr = document.getElementById('iframe-general');
+                if (fr.getAttribute('src') === 'about:blank') fr.setAttribute('src', fr.dataset.src);
+            }
             layout.setAttribute('data-tab', tab);
             tabBtns.forEach(function (b) { b.classList.toggle('activo', b.dataset.tab === tab); });
             try { localStorage.setItem('cronometro_tab', tab); } catch (e) {}
@@ -383,7 +403,10 @@
             btnMenu.setAttribute('aria-expanded', String(!menu.hidden));
         });
         menu.querySelectorAll('button').forEach(function (b) {
-            b.addEventListener('click', function () { abrirPanel(b.dataset.panel); cerrarMenu(); });
+            b.addEventListener('click', function () {
+                if (b.dataset.panel === 'general') mostrarTab('general'); else abrirPanel(b.dataset.panel);
+                cerrarMenu();
+            });
         });
         cerrar.addEventListener('click', cerrarPanel);
         expandir.addEventListener('click', function () { if (abierto) mostrarTab(abierto); });
@@ -395,6 +418,10 @@
         });
         window.addEventListener('resize', function () { if (abierto) ubicar(); });
         window.addEventListener('scroll', function () { if (abierto) ubicar(); }, { passive: true });
+
+        // app.js usa esto para mostrar u ocultar la pestaña Tabla general segun el formato del evento
+        window.cronoMostrarTab = mostrarTab;
+        window.cronoTabActual = function () { return layout.getAttribute('data-tab'); };
 
         var guardado = null;
         try { guardado = localStorage.getItem('cronometro_tab'); } catch (e) {}

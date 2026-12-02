@@ -15,6 +15,7 @@ let cronometroInterval = null;
 let carreraEnCurso = false;
 let carreraPausada = false;
 let tipoEvento = 'XCM';   // 'Atletismo' | 'XCM' | 'XCC' | 'XCO' | 'XCE'
+let formatoEvento = 'unica'; // 'unica' | 'serie' (serie por fechas: habilita la pestaña Tabla general)
 let eventoId = null;      // identificador unico del evento (para separarlo al conectar con Supabase)
 
 function generarIdEvento() {
@@ -259,6 +260,7 @@ const inputLicenciaCorredor = document.getElementById('licencia-corredor');
 const inputSexoCorredor = document.getElementById('sexo-corredor');
 const btnAgregarCorredor = document.getElementById('btn-agregar-corredor');
 const selectTipoEvento = document.getElementById('tipo-evento');
+const selectFormatoEvento = document.getElementById('formato-evento');
 const totalCorredores = document.getElementById('total-corredores');
 const tiempoDisplay = document.getElementById('tiempo-display');
 const btnIniciar = document.getElementById('btn-iniciar');
@@ -461,6 +463,22 @@ selectTipoEvento.addEventListener('change', function () {
     tipoEvento = nuevo;
     aplicarTipoEvento();
     renderizarTodo();
+    guardarDatos();
+});
+
+// --- Formato del evento (fecha unica o serie por fechas) ---
+function aplicarFormatoEvento() {
+    const serie = formatoEvento === 'serie';
+    selectFormatoEvento.value = formatoEvento;
+    document.getElementById('ayuda-formato-evento').textContent = serie
+        ? 'Se habilita la pestaña "Tabla general" (acumulado de puntos de la serie).'
+        : 'Un solo evento, sin acumulado de puntos.';
+    document.querySelectorAll('[data-requiere-serie]').forEach(el => { el.hidden = !serie; });
+    if (!serie && window.cronoTabActual && window.cronoTabActual() === 'general') window.cronoMostrarTab('carrera');
+}
+selectFormatoEvento.addEventListener('change', function () {
+    formatoEvento = selectFormatoEvento.value === 'serie' ? 'serie' : 'unica';
+    aplicarFormatoEvento();
     guardarDatos();
 });
 
@@ -1488,7 +1506,7 @@ inputDorsalLlegada.addEventListener('keypress', e => { if (e.key === 'Enter') re
 function guardarDatos() {
     if (!eventoId) eventoId = generarIdEvento();
     localStorage.setItem('cronometro-ciclismo', JSON.stringify({
-        eventoId, tipoEvento, pasos, configVueltas, porcentajeCorte,
+        eventoId, tipoEvento, formatoEvento, pasos, configVueltas, porcentajeCorte,
         nombreCarrera: inputNombreCarrera.value, distancia: inputDistancia.value,
         eventos: inputEventos.value, corredores, llegadas, salidasDesfase,
         estadosCorredor, corredoresQueSalieron
@@ -1500,6 +1518,7 @@ function cargarDatos() {
     if (d) {
         const p = JSON.parse(d);
         eventoId = p.eventoId || null;
+        formatoEvento = p.formatoEvento === 'serie' ? 'serie' : 'unica';
         tipoEvento = ['Atletismo', 'XCM', 'XCC', 'XCO', 'XCE'].indexOf(p.tipoEvento) !== -1 ? p.tipoEvento : 'XCM';
         inputNombreCarrera.value = p.nombreCarrera || '';
         inputDistancia.value = p.distancia || '';
@@ -1531,4 +1550,5 @@ function cargarDatos() {
 setInterval(guardarDatos, 5000);
 cargarDatos();
 aplicarTipoEvento();
+aplicarFormatoEvento();
 window.addEventListener('beforeunload', guardarDatos);

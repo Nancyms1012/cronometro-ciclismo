@@ -221,3 +221,9 @@ body.modo-vueltas p.solo-vueltas { display: block; }
 .p80-pasados { color: #f1c40f; }
 .btn-lap-rapido { background: #16a085; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; margin: 2px 2px 0 0; }
 .btn-lap-rapido:hover { background: #1abc9c; }
+
+/* ===== Serie por fechas: pestaña Tabla general (general.html dentro de la app) ===== */
+.tab-btn[hidden], .menu-lista button[hidden] { display: none; }
+.grupo-general { display: none; }
+.layout-container[data-tab="general"] .grupo-general { display: block; width: 100%; }
+#iframe-general { width: 100%; height: calc(100vh - 150px); min-height: 600px; border: 1px solid #0f3460; border-radius: 10px; background: #1a1a2e; }

@@ -41,7 +41,7 @@ Independiente de La Copa (control-evento / formulario-inscripciones). La idea de
 ## Reglas confirmadas con Nancy
 
 - Atletismo y XCM se mantienen como estaban (una llegada por corredor).
-- **Todo se ordena y se compara por T. Real** (tiempo que realmente hizo el corredor = T. Crono − desfase de su categoria). T. Crono (reloj general) solo se muestra como dato. Esto incluye la clasificacion general, las diferencias y la premiacion.
+- **Clasificacion general (seccion 6) = orden de llegada** (T. Crono, el reloj general), independiente del T. Real. **Clasificacion por categoria, premiacion y exportaciones por categoria = T. Real** (T. Crono − desfase de la categoria). Nancy aclaro que la "tabla general que suma fechas" es otra cosa (`general.html`).
 - XCC/XCO/XCE: calculo **por categoria**, no por tanda. El lider de una vuelta es el primero de la categoria en cruzarla.
 - 80%: 80% (ajustable, a veces 60) de la 1a vuelta del lider, fijo toda la carrera; desde la 2a vuelta, corte = acumulado del lider en su ultima vuelta + ese valor.
 - -X lap = vueltas del lider de la categoria − vueltas completadas del corredor.

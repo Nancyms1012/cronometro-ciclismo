@@ -45,7 +45,8 @@ Se elige en **Configuraciones > 1. Configuracion del Evento**.
 ## Tiempos
 
 - **T. Crono:** tiempo del cronometro general al cruzar la meta.
-- **T. Real:** T. Crono menos el desfase de salida de la categoria; es el tiempo que realmente hizo el corredor. La clasificacion, las diferencias y la premiacion usan T. Real.
+- **T. Real:** T. Crono menos el desfase de salida de la categoria; es el tiempo que realmente hizo el corredor.
+- La **clasificacion general** (seccion 6) se mantiene por orden de llegada (T. Crono). Las clasificaciones **por categoria**, la premiacion y sus exportaciones usan T. Real.
 
 ## Importar corredores
 

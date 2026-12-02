@@ -1,0 +1,67 @@
+# HANDOFF - Cronometro Ciclismo
+
+Actualizado: 29 nov 2026. Usuaria: Nancy (Nancyms1012). UI en español, sin instalar software (todo por git push / navegador). Recarga con Ctrl+Shift+R tras cada cambio.
+
+- Repo: Nancyms1012/cronometro-ciclismo, rama `main` (push directo a main).
+- Sitio: https://nancyms1012.github.io/cronometro-ciclismo/ (GitHub Pages; tarda ~30-60 s en publicar).
+- Sitio estatico HTML + CSS + JS (`index.html`, `styles.css`, `app.js`; `general.html`/`general.js` no se tocaron). Sin build.
+- Datos en `localStorage`: `cronometro-ciclismo` (todo el evento) y `cronometro_tab` (pestaña activa).
+
+## Relacion con otras apps
+
+Independiente de La Copa (control-evento / formulario-inscripciones). La idea de Nancy es llevarlo a Supabase **como pagina independiente en un proyecto de Supabase aparte (opcion 1)**, para no mezclar eventos con los de La Copa. Ya se guarda un `eventoId` unico por evento (se regenera en "Nueva competencia") para separar eventos al sincronizar. Todavia no hay conexion a Supabase.
+
+## Estado guardado (localStorage `cronometro-ciclismo`)
+
+`eventoId, tipoEvento, pasos, configVueltas, porcentajeCorte, nombreCarrera, distancia, eventos, corredores, llegadas, salidasDesfase, estadosCorredor, corredoresQueSalieron`
+
+- `corredores[]`: `{dorsal, nombre, equipo, categoria, evento, licencia, sexo}` (dorsal es string; sexo 'M'|'F'|'').
+- `llegadas[]`: clasificacion. En modo clasico se llena al registrar; **en modo por vueltas se DERIVA de `pasos`** con `recalcularLlegadasDesdePasos()` (no editar `llegadas` a mano en ese modo). Trae `vueltas`.
+- `pasos[]`: `{dorsal, tiempo}` un registro por paso por meta (tiempo = cronometro en ms). El numero de vuelta se calcula por orden de tiempo.
+- `salidasDesfase`: minutos de desfase por `evento|categoria` (o categoria sola).
+- `configVueltas`: `{ "evento|categoria": { vueltas, minutos, vueltasFinal } }`. XCO usa `vueltas`; XCC/XCE usan `minutos` y opcional `vueltasFinal`.
+- `estadosCorredor`: `{dorsal: 'DNS'|'DNF'|'DSQ'|'LAP'}`.
+- `porcentajeCorte`: 80 por defecto (1-100).
+
+## Interfaz
+
+- Barra fija arriba (`.encabezado-app`) con boton de barras (`#btn-menu`) y etiqueta del tipo de evento.
+- Pestañas (`.tabs-principales`, `data-tab` en `#layout-principal`): `config`, `carrera`, `ajustes`, `premiacion`, `exportar`.
+- El menu abre **paneles flotantes** (clase `.flotante-activo` sobre `.grupo-config`, `.grupo-ajustes`, `.sec-premiacion`, `.sec-exportar`) debajo de la tira fija `.grupo-carrera` (secciones 4 y 5, sticky en pantallas >= 900 px). Si se usa el menu desde otra pestaña, vuelve a Carrera. Boton "Pagina completa" pasa el panel a su pestaña. En pantallas < 900 px el panel tapa casi todo (limitacion conocida).
+- Numeracion: 1-3 Configuraciones, 4-6 Carrera, 7-8 Ajustes en carrera, 9 Premiacion, 10 Exportar. Nancy pide mantener el orden numerico al mover secciones.
+
+## Funciones clave en `app.js`
+
+- Tipo de evento: `esModoVueltas()`, `aplicarTipoEvento()` (no deja cambiar entre modo clasico y por vueltas si ya hay resultados).
+- Orden: `cmpGeneral` (vueltas desc, `tiempo`), `cmpCategoria` (vueltas desc, `tiempoReal`); en modo clasico equivalen al orden por tiempo de antes. `difTexto()` arma "+tiempo" o "-N vuelta(s)".
+- Vueltas: `registrarVuelta`, `infoCategoria` (lider por vuelta, 1a vuelta, % de corte, corte, total, fin del lider), `haTerminado`, `categoriaCerrada`, `renderizarPanel80`, `renderizarConfigVueltas`, `renderizarUltimasVueltas`, `aplicarEstadoVueltas`, `marcarLapRapido`.
+- Premiacion: `construirPremiacion(filtroSexo)`; en XCC/XCE queda PARCIAL hasta que la categoria cierre (lider termino y todos terminaron o tienen estado).
+- Sexo: `normalizarSexo()`; filtro `#filtro-sexo-premiacion` afecta pantalla y CSV de premiacion.
+
+## Reglas confirmadas con Nancy
+
+- Atletismo y XCM se mantienen como estaban (una llegada por corredor).
+- XCC/XCO/XCE: calculo **por categoria**, no por tanda. El lider de una vuelta es el primero de la categoria en cruzarla.
+- 80%: 80% (ajustable, a veces 60) de la 1a vuelta del lider, fijo toda la carrera; desde la 2a vuelta, corte = acumulado del lider en su ultima vuelta + ese valor.
+- -X lap = vueltas del lider de la categoria − vueltas completadas del corredor.
+- DNF/DSQ **si** con vueltas (caida, averia); DNS **no** con vueltas.
+- Vueltas totales XCC/XCE = duracion ÷ 1a vuelta del lider, **redondeado a la mas cercana** (decision de Nancy: dejarlo asi por ahora; verificar contra el criterio de los jueces).
+
+## Pendientes / ideas
+
+1. Probar el modo por vueltas en una carrera real o de practica.
+2. Conectar a Supabase en proyecto aparte (opcion 1): `eventos`, `corredores`, `pasos` con `evento_id`; sincronizar con respaldo local.
+3. Porcentaje de corte por categoria (hoy es uno solo para todo el evento) si hace falta.
+4. Pantallas < 900 px: la tira del cronometro no queda fija y el panel flotante tapa el dorsal.
+5. XCC/XCE: no hay cierre automatico de carrera ni "tiempo restante"; la duracion solo sirve para estimar vueltas.
+6. `exportarPendientes` / `exportarSinRegistro` siguen usando "tiene al menos una llegada"; en modo por vueltas conviene revisarlos.
+7. Clasificacion general por puntos (`general.html`) no se adapto al modo por vueltas.
+
+## Trampas para trabajar y probar (sandbox)
+
+- Node: `bash -lc 'node --check app.js'`.
+- Flujo usado: rama de prueba -> push -> probar -> merge fast-forward a `main` -> borrar rama. No dejar ramas de prueba.
+- Para probar en navegador headless el sitio local no es accesible; se sirve la rama con jsDelivr (`https://cdn.jsdelivr.net/gh/Nancyms1012/cronometro-ciclismo@<SHA>/...`) interceptando una URL falsa con `page.route` (jsDelivr devuelve text/plain, hay que reenviar con el content-type correcto). Usar el SHA exacto del commit (la rama se cachea).
+- Al sembrar `localStorage` para pruebas: la app guarda en `beforeunload`, asi que sembrar con `addInitScript` (una sola vez por sesion) y no con `evaluate` + `reload`.
+- Si el repo local da "bad object HEAD": clonar de nuevo.
+- Los cambios de estilo/estructura deben mantener los IDs existentes: `app.js` los busca por `getElementById` al cargar.

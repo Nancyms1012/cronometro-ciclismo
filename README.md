@@ -1,33 +1,59 @@
 # Cronometro Ciclismo
 
-Aplicacion web para registrar tiempos de competencias de ciclismo.
+Aplicacion web para cronometrar competencias de ciclismo y atletismo. Funciona en el navegador, sin servidor y sin internet (los PDF necesitan internet la primera vez para cargar jsPDF).
 
-## Funcionalidades
+- Sitio: https://nancyms1012.github.io/cronometro-ciclismo/
+- Contexto completo para retomar el trabajo: [HANDOFF.md](./HANDOFF.md)
 
-- Registrar corredores (dorsal, nombre, equipo)
-- Cronometro de carrera con precision de milisegundos
-- Registro rapido de llegadas con botones por dorsal
-- Clasificacion automatica por orden de llegada
-- Exportar resultados a CSV (compatible con Excel)
-- Guardado automatico en el navegador
-- Funciona sin internet
-- Responsive (funciona en celular y computadora)
+## Tipos de evento
 
-## Como usar
+Se elige en **Configuraciones > 1. Configuracion del Evento**.
 
-1. Abrir `index.html` en cualquier navegador
-2. Configurar la carrera (nombre, categoria, distancia)
-3. Registrar los corredores
-4. Presionar "INICIAR CARRERA" al dar la salida
-5. Registrar las llegadas tocando el boton del dorsal correspondiente
-6. Exportar resultados al finalizar
+| Tipo | Modo | Que cambia |
+|---|---|---|
+| Atletismo, XCM | Una sola llegada por corredor | Clasificacion por tiempo (comportamiento original) |
+| XCC, XCO, XCE | Por vueltas | Cada paso por meta suma una vuelta; clasificacion por vueltas y luego tiempo |
+
+## Pantallas
+
+- **Barra superior fija:** icono de barras (menu) y etiqueta con el tipo de evento.
+- **Pestañas (pagina completa):** Configuraciones, Carrera, Ajustes en carrera, Premiacion, Exportar. Se recuerda la ultima usada.
+- **Menu de barras:** abre cualquiera de esas secciones como panel flotante sobre Carrera, sin ocultar el cronometro ni el campo de dorsal. El panel tiene boton "Pagina completa". Esc cierra.
+
+| Seccion | Pestaña | Contenido |
+|---|---|---|
+| 1 | Configuraciones | Nombre, distancia, eventos, tipo de evento, nueva competencia |
+| 2 | Configuraciones | Registrar corredores (dorsal, nombre, equipo, categoria, evento, licencia, sexo), importar CSV, plantilla, exportar base de datos |
+| 3 | Configuraciones | Horarios de salida (desfase por categoria); en modo por vueltas: vueltas (XCO) o duracion (XCC/XCE), vueltas finales opcionales y porcentaje de corte |
+| 4 | Carrera | Cronometro |
+| 5 | Carrera | Registrar llegadas (o vueltas) por dorsal |
+| 6 | Carrera | Clasificacion general (+ panel de la regla del 80% en modo por vueltas) |
+| 7 | Ajustes en carrera | Control DNS / DNF / DSQ (+ -X LAP en modo por vueltas) |
+| 8 | Ajustes en carrera | Correcciones de llegada (eliminar, modificar tiempo) |
+| 9 | Premiacion | Top 5 por categoria, con filtro por sexo |
+| 10 | Exportar | Exportar por categoria o evento (CSV y PDF) |
+
+## Modo por vueltas (XCC / XCO / XCE)
+
+- **Registro:** dorsal + Enter suma una vuelta. Debajo se ven las ultimas 3 vueltas.
+- **Clasificacion:** mas vueltas primero, luego menor tiempo. "-1 vuelta" si va una vuelta atras de su lider de categoria.
+- **XCO:** vueltas fijas por categoria; al completarlas el corredor termina.
+- **XCC / XCE:** duracion en minutos por categoria. Vueltas totales = duracion ÷ 1a vuelta del lider, redondeado a la vuelta mas cercana (se puede fijar a mano). Avisa "ULTIMA VUELTA" y cuando el lider termina; despues cada corredor termina al cruzar la meta.
+- **Regla del 80%** (por categoria): 80% de la 1a vuelta del lider (fijo); desde la 2a vuelta, corte = acumulado del lider + ese valor. El porcentaje se cambia en Configuraciones (a veces 60). Muestra botones para marcar "-X lap" a quienes pasan el corte.
+- **Estados:** DNF y DSQ se permiten con vueltas (salen de la clasificacion y quedan abajo con sus vueltas). DNS no se permite con vueltas. -X LAP = vueltas del lider de la categoria − vueltas del corredor; sigue clasificado.
+
+## Importar corredores
+
+CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo` (acepta `,` `;` o tabulador; tambien Licencia). Sexo: M/F, Masculino/Femenino, Hombre/Mujer. Hay plantilla descargable.
 
 ## Archivos
 
-- `index.html` - Pagina principal
-- `styles.css` - Estilos visuales
+- `index.html` - Estructura y logica de pestañas/menu/panel flotante
+- `styles.css` - Estilos
 - `app.js` - Logica de la aplicacion
+- `general.html`, `general.js` - Clasificacion general por puntos (no modificados en esta etapa)
+- `HANDOFF.md` - Contexto, decisiones y pendientes
 
-## Uso en linea con GitHub Pages
+## Datos
 
-Este proyecto se puede publicar como pagina web activando GitHub Pages en la configuracion del repositorio.
+Todo se guarda en `localStorage` (clave `cronometro-ciclismo`; la pestaña activa en `cronometro_tab`). No hay respaldo en la nube todavia; exporta CSV al terminar.

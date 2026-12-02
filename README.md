@@ -42,6 +42,11 @@ Se elige en **Configuraciones > 1. Configuracion del Evento**.
 - **Regla del 80%** (por categoria): 80% de la 1a vuelta del lider (fijo); desde la 2a vuelta, corte = acumulado del lider + ese valor. El porcentaje se cambia en Configuraciones (a veces 60). Muestra botones para marcar "-X lap" a quienes pasan el corte.
 - **Estados:** DNF y DSQ se permiten con vueltas (salen de la clasificacion y quedan abajo con sus vueltas). DNS no se permite con vueltas. -X LAP = vueltas del lider de la categoria − vueltas del corredor; sigue clasificado.
 
+## Tiempos
+
+- **T. Crono:** tiempo del cronometro general al cruzar la meta.
+- **T. Real:** T. Crono menos el desfase de salida de la categoria; es el tiempo que realmente hizo el corredor. La clasificacion, las diferencias y la premiacion usan T. Real.
+
 ## Importar corredores
 
 CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo` (acepta `,` `;` o tabulador; tambien Licencia). Sexo: M/F, Masculino/Femenino, Hombre/Mujer. Hay plantilla descargable.

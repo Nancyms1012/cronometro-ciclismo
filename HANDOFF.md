@@ -56,7 +56,8 @@ Decision de Nancy: **dos paginas separadas pero conectadas** (cronometro + `gene
 - **Datos compartidos** en `localStorage['cronometro-serie']`: `{config, tablaCorredores, tablaPuntos, resultadosFechaActual}`. Ambas paginas usan `leerSerie()` / `actualizarSerie(patch)` (merge parcial) y se avisan con el evento `storage`. "Nueva competencia" NO borra esta clave: la serie sigue entre fechas. El boton "BORRAR TODO" de general.html la vacia.
 - `general.js` ahora **guarda y restaura** su estado (tabla acumulada, tabla de puntos, resultados, config) y recalcula al abrir.
 - `enviarResultadosSerie()`: posicion por categoria (evento|categoria) ordenada por `cmpCategoria` (T. Real; en vueltas, mas vueltas primero); DNF/DSQ/DNS con su estado (0 puntos); corredores sin registro se mandan como DNS. -X lap queda clasificado normal.
-- Flujo por fecha: 1) importar la tabla acumulada y la tabla de puntos una vez (o "Usar puntos 100-1") en la pestaña Tabla general; 2) correr la fecha; 3) Exportar > Enviar resultados; 4) en Tabla general, ajustar "Fecha actual" y pulsar CALCULAR.
+- **No hace falta importar nada** (las importaciones de general.html son opcionales): si no hay tabla de puntos usa 100 a 1 por defecto, y los corredores que no estan en la tabla acumulada se agregan solos desde los resultados enviados. Importar la tabla acumulada solo sirve si la serie ya tiene fechas corridas fuera del cronometro.
+- Flujo por fecha: 1) en Configuraciones poner la "Fecha actual"; 2) correr la fecha; 3) Exportar > Enviar resultados; 4) en Tabla general pulsar CALCULAR (los puntos de esa fecha se suman a lo acumulado).
 - Los corredores se unen por **dorsal** (como ya hacia general.js). Nancy lo confirmo el 29 nov 2026: "por ahora si con dorsal" (si mas adelante el dorsal cambia entre fechas, habra que unir por otro dato, como el nombre).
 - general.js solo maneja 5 fechas de puntos (I a V) y la fecha actual debe ser <= 5.
 

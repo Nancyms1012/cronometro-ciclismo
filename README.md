@@ -18,7 +18,7 @@ Se elige en **Configuraciones > 1. Configuracion del Evento**.
 
 En **Configuraciones > 1** hay un selector **Formato del evento**:
 - **Fecha unica** (por defecto): un solo evento.
-- **Serie por fechas (suma de puntos):** habilita la pestaña **Tabla general** (y su opcion en el menu de barras), que muestra `general.html` dentro de la app (acumulado de puntos con descartes, Top 5 y PDF), los campos de la serie en Configuraciones y el boton **Enviar resultados a la tabla general** en Exportar. La tabla acumulada, la tabla de puntos y los resultados se guardan en el navegador (`cronometro-serie`) y "Nueva competencia" no los borra. No hace falta importar archivos: la tabla se arma con los resultados enviados (puntos 100-1 por defecto); la importacion de tabla acumulada es opcional para series con fechas previas. Al volver a "Fecha unica" la pestaña se oculta.
+- **Serie por fechas (suma de puntos):** habilita la pestaña **Tabla general** (y su opcion en el menu de barras), que muestra `general.html` dentro de la app (acumulado de puntos con descartes, Top 5 y PDF), los campos de la serie en Configuraciones y el boton **Enviar resultados a la tabla general** en Exportar. La tabla acumulada, la tabla de puntos y los resultados se guardan en el navegador (`cronometro-serie`) y "Nueva competencia" no los borra. En la serie, los corredores se unen entre fechas por cedula, luego UCI ID, luego dorsal y, como ultima opcion, por nombre aproximado. No hace falta importar archivos: la tabla se arma con los resultados enviados (puntos 100-1 por defecto); la importacion de tabla acumulada es opcional para series con fechas previas. Al volver a "Fecha unica" la pestaña se oculta.
 
 ## Pantallas
 
@@ -56,7 +56,7 @@ En **Configuraciones > 1** hay un selector **Formato del evento**:
 
 ## Importar corredores
 
-CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo` (acepta `,` `;` o tabulador; tambien Licencia). Sexo: M/F, Masculino/Femenino, Hombre/Mujer. Hay plantilla descargable.
+CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo, Cedula, UCI_ID` (cedula y UCI ID opcionales; en Excel formatea esas columnas como Texto) (acepta `,` `;` o tabulador; tambien Licencia). Sexo: M/F, Masculino/Femenino, Hombre/Mujer. Hay plantilla descargable.
 
 ## Archivos
 

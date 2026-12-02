@@ -18,7 +18,7 @@ Se elige en **Configuraciones > 1. Configuracion del Evento**.
 
 En **Configuraciones > 1** hay un selector **Formato del evento**:
 - **Fecha unica** (por defecto): un solo evento.
-- **Serie por fechas (suma de puntos):** habilita la pestaña **Tabla general** (y su opcion en el menu de barras), que muestra `general.html` dentro de la app (acumulado de puntos con descartes, Top 5 y PDF). Al volver a "Fecha unica" la pestaña se oculta.
+- **Serie por fechas (suma de puntos):** habilita la pestaña **Tabla general** (y su opcion en el menu de barras), que muestra `general.html` dentro de la app (acumulado de puntos con descartes, Top 5 y PDF), los campos de la serie en Configuraciones y el boton **Enviar resultados a la tabla general** en Exportar. La tabla acumulada, la tabla de puntos y los resultados se guardan en el navegador (`cronometro-serie`) y "Nueva competencia" no los borra. Al volver a "Fecha unica" la pestaña se oculta.
 
 ## Pantallas
 

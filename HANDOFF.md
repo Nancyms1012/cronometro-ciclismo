@@ -48,11 +48,17 @@ Independiente de La Copa (control-evento / formulario-inscripciones). La idea de
 - DNF/DSQ **si** con vueltas (caida, averia); DNS **no** con vueltas.
 - Vueltas totales XCC/XCE = duracion ÷ 1a vuelta del lider, **redondeado a la mas cercana** (decision de Nancy: dejarlo asi por ahora; verificar contra el criterio de los jueces).
 
-## Serie por fechas (en curso)
+## Serie por fechas
 
-- `formatoEvento` ('unica' | 'serie') se guarda en el estado. Con 'serie' se muestran los elementos con `data-requiere-serie` (pestaña y opcion de menu **Tabla general**), que carga `general.html` en un `<iframe id="iframe-general">` la primera vez que se abre.
-- `general.html`/`general.js` siguen siendo una pagina independiente: tabla acumulada (I-V puntos), tabla de puntos por posicion, resultados de la fecha actual (CSV), calculo con descartes. **Todavia no guarda datos** (se pierden al recargar) y los resultados de la fecha actual se importan por CSV.
-- Siguientes pasos acordados/propuestos: (1) guardar el estado de general.js en localStorage; (2) boton "Enviar resultados a la tabla general" en Exportar (posicion por categoria con T. Real, DNF/DNS/DSQ = 0 puntos; en modo por vueltas respeta vueltas); (3) llevar al cronometro los campos de serie (nombre, # fechas, fecha actual, descartes). Pendiente confirmar con Nancy: union por dorsal fijo entre fechas.
+Decision de Nancy: **dos paginas separadas pero conectadas** (cronometro + `general.html`), no una sola.
+
+- `formatoEvento` ('unica' | 'serie') se guarda en el estado. Con 'serie' se muestran los elementos con `data-requiere-serie`: pestaña y opcion de menu **Tabla general** (carga `general.html` en `<iframe id="iframe-general">` la primera vez), los 4 campos de la serie en Configuraciones (nombre, cantidad de fechas, fecha actual, fechas a descartar) y el boton **Enviar resultados a la tabla general** (Exportar).
+- **Datos compartidos** en `localStorage['cronometro-serie']`: `{config, tablaCorredores, tablaPuntos, resultadosFechaActual}`. Ambas paginas usan `leerSerie()` / `actualizarSerie(patch)` (merge parcial) y se avisan con el evento `storage`. "Nueva competencia" NO borra esta clave: la serie sigue entre fechas. El boton "BORRAR TODO" de general.html la vacia.
+- `general.js` ahora **guarda y restaura** su estado (tabla acumulada, tabla de puntos, resultados, config) y recalcula al abrir.
+- `enviarResultadosSerie()`: posicion por categoria (evento|categoria) ordenada por `cmpCategoria` (T. Real; en vueltas, mas vueltas primero); DNF/DSQ/DNS con su estado (0 puntos); corredores sin registro se mandan como DNS. -X lap queda clasificado normal.
+- Flujo por fecha: 1) importar la tabla acumulada y la tabla de puntos una vez (o "Usar puntos 100-1") en la pestaña Tabla general; 2) correr la fecha; 3) Exportar > Enviar resultados; 4) en Tabla general, ajustar "Fecha actual" y pulsar CALCULAR.
+- Supuesto vigente: los corredores se unen por **dorsal** (como ya hacia general.js); pendiente confirmar con Nancy que el dorsal es fijo entre fechas.
+- general.js solo maneja 5 fechas de puntos (I a V) y la fecha actual debe ser <= 5.
 
 ## Pendientes / ideas
 

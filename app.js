@@ -48,6 +48,62 @@ function objetivoVueltas(evento, categoria) {
     return (c && c.vueltas) || 0;
 }
 
+function contarPasos(dorsal) { return pasos.filter(p => p.dorsal === dorsal).length; }
+
+// Datos de una categoria en modo vueltas: lider, 1a vuelta, 80%, corte, vueltas totales y fin del lider
+function infoCategoria(evento, categoria) {
+    const cr = corredores.filter(c => (c.evento || '') === (evento || '') && (c.categoria || '') === (categoria || ''));
+    const desfase = getDesfaseCategoria(categoria, evento);
+    const cruces = {}; // numero de vuelta -> { t: tiempo real del primero en cruzarla, dorsal }
+    let hay = false;
+    cr.forEach(c => {
+        pasos.filter(p => p.dorsal === c.dorsal).sort((x, y) => x.tiempo - y.tiempo).forEach((p, i) => {
+            const n = i + 1, t = p.tiempo - desfase;
+            hay = true;
+            if (!cruces[n] || t < cruces[n].t) cruces[n] = { t, dorsal: c.dorsal };
+        });
+    });
+    if (!hay) return null;
+    const vl = Math.max.apply(null, Object.keys(cruces).map(Number));
+    const T1 = cruces[1] ? cruces[1].t : null;
+    const info = { cr, desfase, cruces, vueltasLider: vl, liderDorsal: cruces[vl].dorsal, T1 };
+    if (T1 != null) {
+        info.ochenta = Math.round(T1 * 0.8);
+        if (vl >= 2) info.corte = cruces[vl].t + info.ochenta;
+    }
+    const cfg = configVueltas[claveConfig(evento, categoria)] || {};
+    if (tipoEvento === 'XCO') {
+        info.meta = cfg.vueltas || 0;
+        info.total = info.meta || null;
+    } else {
+        info.minutos = cfg.minutos || 0;
+        if (cfg.vueltasFinal) { info.total = cfg.vueltasFinal; info.manual = true; }
+        else if (T1 && info.minutos) { info.ratio = info.minutos * 60000 / T1; info.total = Math.max(1, Math.round(info.ratio)); }
+    }
+    if (info.total && cruces[info.total]) { info.finLider = cruces[info.total].t; info.liderTermino = true; }
+    return info;
+}
+
+// Un corredor termino: XCO = completo las vueltas; XCC/XCE = cruzo la meta despues de que el lider cerro su ultima vuelta
+function haTerminado(c) {
+    const propios = pasos.filter(p => p.dorsal === c.dorsal);
+    if (!propios.length) return false;
+    if (tipoEvento === 'XCO') {
+        const m = objetivoVueltas(c.evento, c.categoria);
+        return !!m && propios.length >= m;
+    }
+    const info = infoCategoria(c.evento, c.categoria);
+    if (!info || !info.liderTermino) return false;
+    return propios.some(p => p.tiempo - info.desfase >= info.finLider);
+}
+
+// Categoria cerrada: el lider termino y todos terminaron o tienen estado (DNS/DNF/DSQ/-X lap)
+function categoriaCerrada(evento, categoria) {
+    const info = infoCategoria(evento, categoria);
+    if (!info || !info.liderTermino) return false;
+    return info.cr.every(c => estadosCorredor[c.dorsal] || haTerminado(c));
+}
+
 // Reconstruye la clasificacion (llegadas) a partir de los pasos registrados
 function recalcularLlegadasDesdePasos() {
     const porDorsal = {};
@@ -56,6 +112,7 @@ function recalcularLlegadasDesdePasos() {
     Object.keys(porDorsal).forEach(dorsal => {
         const c = corredores.find(x => x.dorsal === dorsal);
         if (!c) return;
+        if (estadosCorredor[dorsal] === 'DNF' || estadosCorredor[dorsal] === 'DSQ') return; // abandonaron: no se clasifican
         const lista = porDorsal[dorsal].slice().sort((a, b) => a.tiempo - b.tiempo);
         const ultimo = lista[lista.length - 1];
         const real = ultimo.tiempo - getDesfaseCategoria(c.categoria, c.evento);
@@ -78,6 +135,7 @@ function registrarVuelta(dorsal) {
     const previos = pasos.filter(p => p.dorsal === dorsal);
     const meta = objetivoVueltas(corredor.evento, corredor.categoria);
     if (meta && previos.length >= meta) { mostrarNotificacion(`#${dorsal} ya completo las ${meta} vueltas`, 'error'); return; }
+    if (tipoEvento !== 'XCO' && haTerminado(corredor)) { mostrarNotificacion(`#${dorsal} ya termino la carrera`, 'error'); return; }
 
     const desfase = getDesfaseCategoria(corredor.categoria, corredor.evento);
     const tiempo = Date.now() - tiempoInicio;
@@ -110,6 +168,42 @@ function renderizarUltimasVueltas() {
     cont.innerHTML = '<div class="ultimas-titulo">Ultimas vueltas registradas</div>' + filas;
 }
 
+// Panel de solo lectura por categoria: 80% del lider, corte, ultima vuelta y corredores pasados del corte
+function renderizarPanel80() {
+    const cont = document.getElementById('panel-80');
+    if (!cont) return;
+    if (!esModoVueltas()) { cont.hidden = true; cont.innerHTML = ''; return; }
+    cont.hidden = false;
+    const combos = [...new Set(corredores.map(c => claveConfig(c.evento, c.categoria)).filter(x => x !== '|'))].sort();
+    if (!combos.length) { cont.innerHTML = ''; return; }
+    const ahora = carreraEnCurso ? Date.now() - tiempoInicio : tiempoTranscurrido;
+    const filas = combos.map(combo => {
+        const [evt, cat] = combo.split('|');
+        const label = (evt ? `${cat} (${evt})` : cat).replace(/</g, '&lt;');
+        const info = infoCategoria(evt, cat);
+        if (!info) return `<div class="p80-fila"><b>${label}</b> <span class="p80-sub">sin vueltas registradas</span></div>`;
+        const lider = corredores.find(c => c.dorsal === info.liderDorsal);
+        let html = `<div class="p80-fila"><b>${label}</b> `;
+        html += `<span class="p80-sub">Lider #${info.liderDorsal}${lider ? ' ' + lider.nombre : ''} &middot; ${info.vueltasLider}${info.total ? ' / ' + info.total : ''} vueltas</span>`;
+        if (info.ochenta != null) html += `<div class="p80-linea">80% = <b>${formatearTiempo(info.ochenta)}</b>` +
+            (info.corte != null ? ` &middot; Sacar si pasa despues de <b>${formatearTiempo(info.corte)}</b>${info.desfase ? ` <span class="p80-sub">(reloj ${formatearTiempo(info.corte + info.desfase)})</span>` : ''}` : ' <span class="p80-sub">(corte desde la 2a vuelta)</span>') + '</div>';
+        if (info.ratio != null) html += `<div class="p80-linea p80-sub">${info.minutos} min &divide; ${formatearTiempo(info.T1)} = ${info.ratio.toFixed(2)} &rarr; ${info.total} vueltas</div>`;
+        else if (info.manual) html += `<div class="p80-linea p80-sub">${info.total} vueltas (manual)</div>`;
+        if (info.liderTermino) html += '<div class="p80-aviso p80-fin">&#127937; El lider termino: cada corredor termina al cruzar la meta</div>';
+        else if (info.total && info.vueltasLider === info.total - 1) html += '<div class="p80-aviso">&#128276; ULTIMA VUELTA (campana)</div>';
+        if (info.corte != null && !info.liderTermino && (ahora - info.desfase) > info.corte) {
+            const pasados = info.cr.filter(c => !estadosCorredor[c.dorsal] && contarPasos(c.dorsal) > 0 && contarPasos(c.dorsal) < info.vueltasLider);
+            if (pasados.length) html += '<div class="p80-linea p80-pasados">Pasaron el corte: ' + pasados.map(c => {
+                const x = info.vueltasLider - contarPasos(c.dorsal);
+                return `<button type="button" class="btn-lap-rapido" onclick="marcarLapRapido('${c.dorsal}')">#${c.dorsal} &rarr; -${x} lap</button>`;
+            }).join(' ') + '</div>';
+        }
+        return html + '</div>';
+    }).join('');
+    cont.innerHTML = '<div class="p80-titulo">Regla del 80% por categoria</div>' + filas;
+}
+setInterval(function () { if (esModoVueltas() && carreraEnCurso) renderizarPanel80(); }, 1000);
+
 // Vueltas (XCO) o duracion en minutos (XCC / XCE) por categoria, en Configuraciones
 function renderizarConfigVueltas() {
     const cont = document.getElementById('config-vueltas');
@@ -125,9 +219,11 @@ function renderizarConfigVueltas() {
         const [evt, cat] = combo.split('|');
         const label = (evt ? `${cat} (${evt})` : cat).replace(/</g, '&lt;');
         const val = (configVueltas[combo] && configVueltas[combo][campo]) || '';
+        const extra = tipoEvento === 'XCO' ? '' : `<input type="number" min="1" class="input-config-vueltas" data-combo="${encodeURIComponent(combo)}" data-campo="vueltasFinal" value="${(configVueltas[combo] && configVueltas[combo].vueltasFinal) || ''}" placeholder="auto">
+            <span class="desfase-info">vueltas (opcional)</span>`;
         return `<div class="salida-item"><span class="cat-nombre">${label}</span>
             <input type="number" min="1" class="input-config-vueltas" data-combo="${encodeURIComponent(combo)}" data-campo="${campo}" value="${val}" placeholder="-">
-            <span class="desfase-info">${unidad}</span></div>`;
+            <span class="desfase-info">${unidad}</span>${extra}</div>`;
     }).join('');
 }
 document.getElementById('config-vueltas').addEventListener('change', function (e) {
@@ -136,7 +232,7 @@ document.getElementById('config-vueltas').addEventListener('change', function (e
     const combo = decodeURIComponent(el.dataset.combo);
     configVueltas[combo] = configVueltas[combo] || {};
     configVueltas[combo][el.dataset.campo] = parseInt(el.value, 10) || 0;
-    guardarDatos(); renderizarPendientes(); renderizarPremiacion();
+    guardarDatos(); renderizarPendientes(); renderizarPremiacion(); renderizarPanel80();
 });
 
 // --- DOM ---
@@ -334,14 +430,14 @@ function aplicarTipoEvento() {
     document.body.classList.toggle('modo-vueltas', lap);
     document.getElementById('badge-tipo-evento').textContent = tipoEvento;
     document.getElementById('ayuda-tipo-evento').textContent = lap
-        ? 'Modo por vueltas: cada paso por meta suma una vuelta. Define las vueltas (XCO) o la duracion (XCC / XCE) por categoria en la seccion 3.'
+        ? 'Modo por vueltas: cada paso por meta suma una vuelta. Define las vueltas (XCO) o la duracion (XCC / XCE) por categoria en la seccion 3. La regla del 80% aparece en la seccion 6.'
         : 'Una sola llegada por corredor; clasificacion por tiempo.';
     document.getElementById('titulo-registro').textContent = lap ? '5. Registrar Vueltas' : '5. Registrar Llegadas';
     btnRegistrarLlegada.textContent = lap ? 'REGISTRAR VUELTA' : 'REGISTRAR LLEGADA';
     document.getElementById('ayuda-correcciones').textContent = lap
         ? 'Eliminar llegada quita la ultima vuelta del dorsal. Modificar tiempo cambia el tiempo de esa ultima vuelta.'
         : 'Eliminar una llegada erronea o modificar el tiempo de un corredor.';
-    renderizarConfigVueltas(); renderizarUltimasVueltas();
+    renderizarConfigVueltas(); renderizarUltimasVueltas(); renderizarPanel80();
 }
 selectTipoEvento.addEventListener('change', function () {
     const nuevo = selectTipoEvento.value;
@@ -580,13 +676,14 @@ function refrescarResultados() {
 
 // --- Tabla general ---
 function renderizarTabla() {
+    renderizarPanel80();
     if (llegadas.length === 0 && Object.keys(estadosCorredor).length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="11" class="tabla-vacia">No hay llegadas registradas</td></tr>';
         return;
     }
     const liderTabla = llegadas[0];
     let html = llegadas.map((l, i) => {
-        const dif = difTexto(l, liderTabla, 'tiempo');
+        const dif = esModoVueltas() ? difTexto(l, llegadas.find(x => claveConfig(x.evento, x.categoria) === claveConfig(l.evento, l.categoria)), 'tiempo') : difTexto(l, liderTabla, 'tiempo');
         return `<tr>
             <td>${l.posicion}</td><td>#${l.dorsal}</td><td>${l.nombre}</td>
             <td>${l.equipo || '-'}</td><td>${l.categoria || '-'}</td><td>${l.evento || '-'}</td><td class="col-vueltas">${l.vueltas || '-'}</td>
@@ -604,7 +701,7 @@ function renderizarTabla() {
             if (!c) return;
             html += `<tr style="opacity:0.6;">
                 <td></td><td>#${c.dorsal}</td><td>${c.nombre}</td>
-                <td>${c.equipo || '-'}</td><td>${c.categoria || '-'}</td><td>${c.evento || '-'}</td><td class="col-vueltas"></td>
+                <td>${c.equipo || '-'}</td><td>${c.categoria || '-'}</td><td>${c.evento || '-'}</td><td class="col-vueltas">${contarPasos(c.dorsal) || ''}</td>
                 <td>${c.licencia || 'No'}</td>
                 <td colspan="3" style="text-align:center;font-weight:bold;">${estado}</td>
             </tr>`;
@@ -615,7 +712,7 @@ function renderizarTabla() {
     corredores.filter(c => !dorsalesLlegados2.includes(c.dorsal) && !estadosCorredor[c.dorsal]).forEach(c => {
         html += `<tr style="opacity:0.6;">
             <td></td><td>#${c.dorsal}</td><td>${c.nombre}</td>
-            <td>${c.equipo || '-'}</td><td>${c.categoria || '-'}</td><td>${c.evento || '-'}</td><td class="col-vueltas"></td>
+            <td>${c.equipo || '-'}</td><td>${c.categoria || '-'}</td><td>${c.evento || '-'}</td><td class="col-vueltas">${contarPasos(c.dorsal) || ''}</td>
             <td>${c.licencia || 'No'}</td>
             <td colspan="3" style="text-align:center;font-weight:bold;">DNS</td>
         </tr>`;
@@ -630,8 +727,7 @@ function renderizarPendientes() {
         const enRutaV = corredores.filter(c => {
             if (corredoresQueSalieron && !corredoresQueSalieron.includes(c.dorsal)) return false;
             if (estadosCorredor[c.dorsal]) return false;
-            const meta = objetivoVueltas(c.evento, c.categoria);
-            if (meta && pasos.filter(p => p.dorsal === c.dorsal).length >= meta) return false;
+            if (haTerminado(c)) return false;
             return true;
         });
         numPendientes.textContent = enRutaV.length;
@@ -684,9 +780,9 @@ function construirPremiacion(filtroSexo) {
         // XCC / XCE: resultado parcial hasta tener la regla de ultima vuelta.
         const ref = corredores.find(c => (c.categoria || 'Sin categoria') === cat);
         const meta = ref ? objetivoVueltas(ref.evento, ref.categoria) : 0;
-        const provisional = esModoVueltas() && !meta;
+        const provisional = esModoVueltas() && (tipoEvento === 'XCO' ? !meta : !(ref && categoriaCerrada(ref.evento, ref.categoria)));
         const elegibles = meta ? grupo.filter(l => vueltasDe(l) >= meta) : grupo;
-        const lista = provisional ? (elegibles.length > 0 && necesarios > 0) : (elegibles.length >= necesarios && necesarios > 0);
+        const lista = (provisional || (esModoVueltas() && tipoEvento !== 'XCO')) ? (elegibles.length > 0 && necesarios > 0) : (elegibles.length >= necesarios && necesarios > 0);
         if (!lista) return;
         resultado.push({ cat, top5: elegibles.slice(0, 5), provisional });
     });
@@ -747,7 +843,7 @@ function exportarCSV() {
         conEstado.forEach(dorsal => {
             const c = corredores.find(x => x.dorsal === dorsal);
             if (!c) return;
-            csv += `,${c.dorsal},"${c.nombre}","${c.equipo||''}","${c.categoria||''}","${c.evento||''}",${esModoVueltas() ? ',' : ''}${estado},${estado},-,-,-\n`;
+            csv += `,${c.dorsal},"${c.nombre}","${c.equipo||''}","${c.categoria||''}","${c.evento||''}",${esModoVueltas() ? (contarPasos(c.dorsal) || '') + ',' : ''}${estado},${estado},-,-,-\n`;
         });
     });
     // Corredores sin registro (ni tiempo ni estado) -> marcar como DNS
@@ -936,7 +1032,7 @@ function generarPDFGeneral() {
     });
 
     if (esModoVueltas()) {
-        datos.forEach(row => { const v = llegadas.find(x => x.dorsal === row[1]); row.splice(4, 0, v ? String(v.vueltas) : ''); });
+        datos.forEach(row => { const v = llegadas.find(x => x.dorsal === row[1]); const nv = v ? v.vueltas : contarPasos(row[1]); row.splice(4, 0, nv ? String(nv) : ''); });
     }
     doc.autoTable({
         startY: 34,
@@ -1014,7 +1110,7 @@ function generarPDFPorCategoria() {
         // Agregar DNF de esta categoria
         if (dnfPorCat[cat]) {
             dnfPorCat[cat].forEach(c => {
-                datos.push(['', c.dorsal, normalizarTexto(c.nombre), ...(esModoVueltas() ? [''] : []), 'DNF']);
+                datos.push(['', c.dorsal, normalizarTexto(c.nombre), ...(esModoVueltas() ? [String(contarPasos(c.dorsal) || '')] : []), 'DNF']);
             });
         }
 
@@ -1292,9 +1388,32 @@ function procesarListaSalida(event) {
     event.target.value = '';
 }
 
+// Modo por vueltas: DNF / DSQ / -X LAP se permiten con vueltas registradas; DNS no.
+function aplicarEstadoVueltas(dorsal, estado) {
+    const corredor = corredores.find(c => c.dorsal === dorsal);
+    if (!corredor) { mostrarNotificacion(`No existe dorsal #${dorsal}`, 'error'); return; }
+    const n = contarPasos(dorsal);
+    if (estado === 'DNS' && n > 0) { mostrarNotificacion(`#${dorsal} ya tiene ${n} vuelta${n > 1 ? 's' : ''}: no puede ser DNS. Usa DNF.`, 'error'); return; }
+    let x = 0;
+    if (estado === 'LAP') {
+        if (n === 0) { mostrarNotificacion(`#${dorsal} no tiene vueltas: usa DNS o DNF`, 'error'); return; }
+        const info = infoCategoria(corredor.evento, corredor.categoria);
+        x = info ? info.vueltasLider - n : 0;
+        if (x < 1) { mostrarNotificacion(`#${dorsal} no tiene vueltas de diferencia con el lider de su categoria`, 'error'); return; }
+    }
+    estadosCorredor[dorsal] = estado;
+    recalcularLlegadasDesdePasos();
+    const inp = document.getElementById('dorsal-estado'); if (inp) inp.value = '';
+    renderizarTabla(); renderizarPendientes(); renderizarEstados(); renderizarPremiacion(); renderizarBotonesRapidos();
+    const txt = estado === 'LAP' ? `-${x} lap` : estado;
+    mostrarNotificacion(`#${dorsal} ${corredor.nombre} marcado ${txt}${n && estado !== 'LAP' ? ` (${n} vuelta${n > 1 ? 's' : ''})` : ''}`, 'info');
+}
+function marcarLapRapido(dorsal) { aplicarEstadoVueltas(dorsal, 'LAP'); }
+
 function marcarEstado(estado) {
     const dorsal = document.getElementById('dorsal-estado').value.trim();
     if (!dorsal) { mostrarNotificacion('Ingresa un dorsal', 'error'); return; }
+    if (esModoVueltas()) { aplicarEstadoVueltas(dorsal, estado); return; }
     const corredor = corredores.find(c => c.dorsal === dorsal);
     if (!corredor) { mostrarNotificacion(`No existe dorsal #${dorsal}`, 'error'); return; }
     if (llegadas.find(l => l.dorsal === dorsal)) { mostrarNotificacion(`#${dorsal} ya cruzo la meta, no se puede marcar`, 'error'); return; }
@@ -1307,6 +1426,7 @@ function marcarEstado(estado) {
 
 function quitarEstado(dorsal) {
     delete estadosCorredor[dorsal];
+    if (esModoVueltas()) { recalcularLlegadasDesdePasos(); renderizarTabla(); renderizarPremiacion(); }
     if (corredoresQueSalieron && !corredoresQueSalieron.includes(dorsal)) {
         corredoresQueSalieron.push(dorsal);
     }
@@ -1325,10 +1445,16 @@ function renderizarEstados() {
         const corredor = corredores.find(c => c.dorsal === dorsal);
         const nombre = corredor ? corredor.nombre : 'Desconocido';
         const estado = estadosCorredor[dorsal];
-        const claseEstado = estado === 'DNS' ? 'estado-dns' : estado === 'DNF' ? 'estado-dnf' : 'estado-dsq';
+        const claseEstado = estado === 'DNS' ? 'estado-dns' : estado === 'DNF' ? 'estado-dnf' : estado === 'LAP' ? 'estado-lap' : 'estado-dsq';
+        const nv = esModoVueltas() ? contarPasos(dorsal) : 0;
+        let etiqueta = estado;
+        if (estado === 'LAP') {
+            const infoE = corredor ? infoCategoria(corredor.evento, corredor.categoria) : null;
+            etiqueta = `-${infoE ? Math.max(0, infoE.vueltasLider - nv) : '?'} lap`;
+        }
         return `<div class="estado-item ${claseEstado}">
-            <span class="estado-badge">${estado}</span>
-            <span>#${dorsal} ${nombre}</span>
+            <span class="estado-badge">${etiqueta}</span>
+            <span>#${dorsal} ${nombre}${nv ? ` &middot; ${nv} vuelta${nv > 1 ? 's' : ''}` : ''}</span>
             <button class="btn-eliminar" onclick="quitarEstado('${dorsal}')">X</button>
         </div>`;
     }).join('');

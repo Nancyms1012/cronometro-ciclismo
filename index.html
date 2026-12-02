@@ -212,7 +212,9 @@
                     <button class="btn btn-reiniciar" onclick="marcarEstado('DNF')" style="font-size:0.85rem;">DNF</button>
                     <button class="btn btn-pausar" onclick="marcarEstado('DNS')" style="font-size:0.85rem;">DNS</button>
                     <button class="btn btn-exportar" onclick="marcarEstado('DSQ')" style="font-size:0.85rem;background:#8e44ad;">DSQ</button>
+                    <button class="btn btn-exportar solo-vueltas" onclick="marcarEstado('LAP')" style="font-size:0.85rem;background:#16a085;">-X LAP</button>
                 </div>
+                <p class="importar-ayuda solo-vueltas" style="margin-top:8px;">Modo por vueltas: DNF y DSQ se permiten con vueltas; DNS no. -X LAP se calcula solo (vueltas del lider de la categoria menos las del corredor).</p>
                 <div id="lista-estados" style="margin-top:10px;max-height:150px;overflow-y:auto;">
                     <p class="placeholder-text">No hay corredores marcados</p>
                 </div>
@@ -249,6 +251,7 @@
             <!-- Clasificacion General -->
             <section class="seccion sec-clasif">
                 <h2>6. Clasificacion General</h2>
+                <div id="panel-80" class="panel-80" hidden></div>
                 <div class="resultados-controles">
                     <button class="btn btn-iniciar" onclick="refrescarResultados()" style="font-size:0.85rem;padding:7px 12px;">REFRESCAR RESULTADOS</button>
                     <button id="btn-exportar" class="btn btn-exportar">Exportar General CSV</button>

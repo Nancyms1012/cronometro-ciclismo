@@ -204,3 +204,20 @@ body.modo-vueltas .col-vueltas { display: table-cell; text-align: center; }
 .vuelta-item .v-nombre { flex: 1; color: #ccc; }
 .vuelta-item .v-num { background: #27ae60; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 0.75rem; font-weight: bold; }
 .vuelta-item .v-tiempo { font-family: monospace; color: #00ff88; }
+
+/* ===== Regla del 80%, -X lap ===== */
+.solo-vueltas { display: none; }
+body.modo-vueltas .solo-vueltas { display: inline-block; }
+body.modo-vueltas p.solo-vueltas { display: block; }
+.estado-lap .estado-badge { background: #16a085; }
+.panel-80 { margin-bottom: 12px; padding: 10px; background: #0d1b2a; border: 1px solid #0f3460; border-radius: 10px; }
+.panel-80[hidden] { display: none; }
+.p80-titulo { color: #aaa; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 6px; }
+.p80-fila { padding: 8px 10px; background: #16213e; border-left: 3px solid #8e44ad; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
+.p80-sub { color: #aaa; font-size: 0.8rem; }
+.p80-linea { margin-top: 4px; }
+.p80-aviso { margin-top: 6px; padding: 6px 10px; background: #f39c12; color: #1a1a2e; border-radius: 6px; font-weight: bold; }
+.p80-aviso.p80-fin { background: #27ae60; color: #fff; }
+.p80-pasados { color: #f1c40f; }
+.btn-lap-rapido { background: #16a085; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; margin: 2px 2px 0 0; }
+.btn-lap-rapido:hover { background: #1abc9c; }

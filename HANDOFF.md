@@ -57,7 +57,7 @@ Decision de Nancy: **dos paginas separadas pero conectadas** (cronometro + `gene
 - `general.js` ahora **guarda y restaura** su estado (tabla acumulada, tabla de puntos, resultados, config) y recalcula al abrir.
 - `enviarResultadosSerie()`: posicion por categoria (evento|categoria) ordenada por `cmpCategoria` (T. Real; en vueltas, mas vueltas primero); DNF/DSQ/DNS con su estado (0 puntos); corredores sin registro se mandan como DNS. -X lap queda clasificado normal.
 - Flujo por fecha: 1) importar la tabla acumulada y la tabla de puntos una vez (o "Usar puntos 100-1") en la pestaña Tabla general; 2) correr la fecha; 3) Exportar > Enviar resultados; 4) en Tabla general, ajustar "Fecha actual" y pulsar CALCULAR.
-- Supuesto vigente: los corredores se unen por **dorsal** (como ya hacia general.js); pendiente confirmar con Nancy que el dorsal es fijo entre fechas.
+- Los corredores se unen por **dorsal** (como ya hacia general.js). Nancy lo confirmo el 29 nov 2026: "por ahora si con dorsal" (si mas adelante el dorsal cambia entre fechas, habra que unir por otro dato, como el nombre).
 - general.js solo maneja 5 fechas de puntos (I a V) y la fecha actual debe ser <= 5.
 
 ## Pendientes / ideas

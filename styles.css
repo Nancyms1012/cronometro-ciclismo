@@ -227,3 +227,5 @@ body.modo-vueltas p.solo-vueltas { display: block; }
 .grupo-general { display: none; }
 .layout-container[data-tab="general"] .grupo-general { display: block; width: 100%; }
 #iframe-general { width: 100%; height: calc(100vh - 150px); min-height: 600px; border: 1px solid #0f3460; border-radius: 10px; background: #1a1a2e; }
+.btn[hidden] { display: none; }
+.config-serie { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #0f3460; }

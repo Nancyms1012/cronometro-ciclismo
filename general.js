@@ -7,12 +7,61 @@ let tablaPuntos = []; // posicion -> puntos
 let resultadosFechaActual = []; // resultados de la fecha actual
 let tablaCalculada = []; // resultado final
 
+// --- Guardado compartido con el cronometro (misma clave que usa index.html) ---
+const CLAVE_SERIE = 'cronometro-serie';
+function leerSerie() { try { return JSON.parse(localStorage.getItem(CLAVE_SERIE)) || {}; } catch (e) { return {}; } }
+function actualizarSerie(patch) {
+    const s = leerSerie();
+    Object.assign(s, patch);
+    try { localStorage.setItem(CLAVE_SERIE, JSON.stringify(s)); } catch (e) {}
+}
+function guardarConfigSerie() {
+    actualizarSerie({ config: {
+        nombre: document.getElementById('nombre-serie').value,
+        numFechas: document.getElementById('num-fechas').value,
+        fechaActual: document.getElementById('fecha-actual').value,
+        descarte: document.getElementById('fechas-descarte').value
+    } });
+}
+function guardarEstadoSerie() { actualizarSerie({ tablaCorredores, tablaPuntos, resultadosFechaActual }); }
+function aplicarConfigSerie(cfg) {
+    if (!cfg) return;
+    const campos = { 'nombre-serie': cfg.nombre, 'num-fechas': cfg.numFechas, 'fecha-actual': cfg.fechaActual, 'fechas-descarte': cfg.descarte };
+    Object.keys(campos).forEach(id => { if (campos[id] !== undefined && campos[id] !== null) document.getElementById(id).value = campos[id]; });
+}
+function actualizarInfos() {
+    document.getElementById('info-tabla').textContent = tablaCorredores.length ? `${tablaCorredores.length} corredores cargados` : 'Sin datos cargados';
+    document.getElementById('info-puntos').textContent = tablaPuntos.length ? `${tablaPuntos.length} posiciones configuradas` : 'Sin tabla de puntos';
+    document.getElementById('info-resultados').textContent = resultadosFechaActual.length ? `${resultadosFechaActual.length} resultados cargados` : 'Sin resultados de fecha actual';
+}
+function restaurarSerie() {
+    const s = leerSerie();
+    aplicarConfigSerie(s.config);
+    if (Array.isArray(s.tablaCorredores)) tablaCorredores = s.tablaCorredores;
+    if (Array.isArray(s.tablaPuntos)) tablaPuntos = s.tablaPuntos;
+    if (Array.isArray(s.resultadosFechaActual)) resultadosFechaActual = s.resultadosFechaActual;
+    actualizarFiltros();
+    actualizarInfos();
+    if (tablaCorredores.length) { window.__silencio = true; calcularGeneral(); window.__silencio = false; }
+}
+['nombre-serie', 'num-fechas', 'fecha-actual', 'fechas-descarte'].forEach(id => {
+    document.getElementById(id).addEventListener('change', guardarConfigSerie);
+});
+// Cambios hechos desde el cronometro (config de la serie o resultados enviados)
+window.addEventListener('storage', function (e) {
+    if (e.key !== CLAVE_SERIE) return;
+    const s = leerSerie();
+    aplicarConfigSerie(s.config);
+    if (Array.isArray(s.resultadosFechaActual)) { resultadosFechaActual = s.resultadosFechaActual; actualizarInfos(); }
+});
+
 function normalizarTexto(t) {
     if (!t) return '';
     return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7F]/g, '');
 }
 
 function mostrarNotificacion(msg, tipo = 'info') {
+    if (window.__silencio) return;
     const n = document.createElement('div');
     n.className = `notificacion ${tipo}`;
     n.textContent = msg;
@@ -26,6 +75,7 @@ function borrarTodo() {
     tablaPuntos = [];
     resultadosFechaActual = [];
     tablaCalculada = [];
+    actualizarSerie({ tablaCorredores: [], tablaPuntos: [], resultadosFechaActual: [] });
     document.getElementById('info-tabla').textContent = 'Sin datos cargados';
     document.getElementById('info-puntos').textContent = 'Sin tabla de puntos';
     document.getElementById('info-resultados').textContent = 'Sin resultados de fecha actual';
@@ -102,6 +152,7 @@ function importarTabla(event) {
             ]
         }));
         actualizarFiltros();
+        guardarEstadoSerie();
         document.getElementById('info-tabla').textContent = `${tablaCorredores.length} corredores cargados`;
         mostrarNotificacion(`Tabla importada: ${tablaCorredores.length} corredores`, 'exito');
     });
@@ -122,6 +173,7 @@ function importarPuntos(event) {
                 tablaPuntos.push({ pos: pos.toString().trim(), puntos: parseInt(pts) || 0 });
             }
         });
+        guardarEstadoSerie();
         document.getElementById('info-puntos').textContent = `${tablaPuntos.length} posiciones configuradas (max: ${tablaPuntos[0]?.puntos || 0} pts)`;
         mostrarNotificacion(`Tabla de puntos: ${tablaPuntos.length} posiciones`, 'exito');
     });
@@ -132,6 +184,7 @@ function cargarPuntosDefault() {
     tablaPuntos = [];
     for (let i = 1; i <= 100; i++) { tablaPuntos.push({ pos: i.toString(), puntos: 101 - i }); }
     tablaPuntos.push({ pos: 'DNF', puntos: 0 }, { pos: 'DSQ', puntos: 0 }, { pos: 'DNS', puntos: 0 });
+    guardarEstadoSerie();
     document.getElementById('info-puntos').textContent = '100 posiciones (100 a 1 pts) + DNF/DSQ/DNS = 0';
     mostrarNotificacion('Puntos 100-1 cargados', 'exito');
 }
@@ -170,6 +223,7 @@ function importarResultados(event) {
         }
 
         resultadosFechaActual = resultados;
+        guardarEstadoSerie();
         document.getElementById('info-resultados').textContent = `${resultadosFechaActual.length} resultados cargados`;
         const muestra = resultadosFechaActual.slice(0, 3).map(r => `#${r.dorsal} pos:${r.pos} cat:${r.categoria}`).join(' | ');
         mostrarNotificacion(`${resultadosFechaActual.length} resultados. ${muestra}`, 'exito');
@@ -287,6 +341,7 @@ function calcularGeneral() {
         c.pos_c = posCount;
     });
 
+    guardarEstadoSerie();
     renderizarTablaGeneral();
     renderizarTop5();
     mostrarNotificacion(`Tabla calculada: ${tablaCalculada.length} corredores ordenados`, 'exito');
@@ -610,3 +665,6 @@ function generarPDFTodo() {
         mostrarNotificacion('PDF completo generado', 'exito');
     } catch(e) { alert('Error PDF: ' + e.message); }
 }
+
+// --- Al abrir: restaurar lo guardado ---
+restaurarSerie();

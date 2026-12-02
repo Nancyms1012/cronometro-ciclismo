@@ -482,6 +482,52 @@ selectFormatoEvento.addEventListener('change', function () {
     guardarDatos();
 });
 
+// --- Serie por fechas: datos compartidos con general.html (clave 'cronometro-serie') ---
+const CLAVE_SERIE = 'cronometro-serie';
+function leerSerie() { try { return JSON.parse(localStorage.getItem(CLAVE_SERIE)) || {}; } catch (e) { return {}; } }
+function actualizarSerie(patch) {
+    const s = leerSerie();
+    Object.assign(s, patch);
+    try { localStorage.setItem(CLAVE_SERIE, JSON.stringify(s)); } catch (e) {}
+}
+const CAMPOS_SERIE = { nombre: 'serie-nombre', numFechas: 'serie-num-fechas', fechaActual: 'serie-fecha-actual', descarte: 'serie-descarte' };
+function cargarCamposSerie() {
+    const cfg = leerSerie().config || {};
+    Object.keys(CAMPOS_SERIE).forEach(k => { if (cfg[k] !== undefined && cfg[k] !== null) document.getElementById(CAMPOS_SERIE[k]).value = cfg[k]; });
+}
+Object.keys(CAMPOS_SERIE).forEach(k => {
+    document.getElementById(CAMPOS_SERIE[k]).addEventListener('change', function () {
+        const cfg = {};
+        Object.keys(CAMPOS_SERIE).forEach(j => { cfg[j] = document.getElementById(CAMPOS_SERIE[j]).value; });
+        actualizarSerie({ config: cfg });
+    });
+});
+window.addEventListener('storage', function (e) { if (e.key === CLAVE_SERIE) cargarCamposSerie(); });
+cargarCamposSerie();
+
+// Envia los resultados de esta fecha a la tabla general (posicion por categoria con T. Real; DNF/DSQ/DNS = 0 puntos)
+function enviarResultadosSerie() {
+    if (formatoEvento !== 'serie') { mostrarNotificacion('Activa "Serie por fechas" en Configuraciones', 'error'); return; }
+    if (llegadas.length === 0 && Object.keys(estadosCorredor).length === 0) { mostrarNotificacion('No hay resultados que enviar', 'error'); return; }
+    const filas = [];
+    const cont = {};
+    llegadas.slice().sort(cmpCategoria).forEach(l => {
+        const k = claveConfig(l.evento, l.categoria);
+        cont[k] = (cont[k] || 0) + 1;
+        filas.push({ dorsal: l.dorsal, nombre: l.nombre, categoria: l.categoria || '', equipo: l.equipo || '', evento: l.evento || '', tiempo: l.tiempoRealFormateado, estado: '', pos: String(cont[k]) });
+    });
+    const conLlegada = new Set(llegadas.map(l => l.dorsal));
+    corredores.forEach(c => {
+        if (conLlegada.has(c.dorsal)) return;
+        const est = estadosCorredor[c.dorsal];
+        const estado = (est === 'DNF' || est === 'DSQ' || est === 'DNS') ? est : 'DNS';
+        filas.push({ dorsal: c.dorsal, nombre: c.nombre, categoria: c.categoria || '', equipo: c.equipo || '', evento: c.evento || '', tiempo: '', estado, pos: '' });
+    });
+    actualizarSerie({ resultadosFechaActual: filas });
+    mostrarNotificacion(`${filas.length} resultados enviados a la tabla general`, 'exito');
+    if (window.cronoMostrarTab) window.cronoMostrarTab('general');
+}
+
 // --- Sexo: normalizar valores (M/F) ---
 function normalizarSexo(v) {
     const t = String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

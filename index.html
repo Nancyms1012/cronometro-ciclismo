@@ -64,6 +64,24 @@
                     </select>
                     <p id="ayuda-formato-evento" class="importar-ayuda" style="margin-top:6px;"></p>
                 </div>
+                <div class="config-serie" data-requiere-serie hidden>
+                    <div class="form-grupo">
+                        <label for="serie-nombre">Nombre de la serie:</label>
+                        <input type="text" id="serie-nombre" placeholder="Ej: El Reto - Endurance 2026">
+                    </div>
+                    <div class="form-grupo">
+                        <label for="serie-num-fechas">Cantidad de fechas:</label>
+                        <input type="number" id="serie-num-fechas" value="5" min="2" max="10">
+                    </div>
+                    <div class="form-grupo">
+                        <label for="serie-fecha-actual">Fecha actual (la que se disputa):</label>
+                        <input type="number" id="serie-fecha-actual" value="5" min="1" max="10">
+                    </div>
+                    <div class="form-grupo">
+                        <label for="serie-descarte">Fechas a descartar:</label>
+                        <input type="number" id="serie-descarte" value="1" min="0" max="3">
+                    </div>
+                </div>
                 <div class="form-grupo">
                     <label for="nombre-carrera">Nombre del evento:</label>
                     <input type="text" id="nombre-carrera" placeholder="Ej: Gran Fondo 2026">
@@ -329,6 +347,7 @@
                         <option value="todos">-- Todos los eventos --</option>
                     </select>
                     <button class="btn btn-exportar" onclick="exportarEventoSeleccionadoCat()">Exportar por Evento</button>
+                    <button class="btn btn-exportar" data-requiere-serie hidden onclick="enviarResultadosSerie()" style="background:#8e44ad;">Enviar resultados a la tabla general</button>
                 </div>
             </section>
         </div>

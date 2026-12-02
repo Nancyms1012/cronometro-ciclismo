@@ -55,6 +55,75 @@ window.addEventListener('storage', function (e) {
     if (Array.isArray(s.resultadosFechaActual)) { resultadosFechaActual = s.resultadosFechaActual; actualizarInfos(); }
 });
 
+// --- Union de corredores entre fechas: cedula > UCI ID > dorsal > nombre aproximado ---
+function normalizarId(v) {
+    const t = String(v || '').trim();
+    if (/^\d+([.,]\d+)?e\+?\d+$/i.test(t)) return ''; // notacion cientifica de Excel: no sirve
+    return t.replace(/[^0-9a-z]/gi, '').toUpperCase();
+}
+function normalizarNombre(n) {
+    return normalizarTexto(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// Distancia de edicion con transposicion (jhon ~ john = 1)
+function distanciaEdicion(a, b) {
+    const d = [];
+    for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + costo);
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+    }
+    return d[a.length][b.length];
+}
+function similitudPalabra(a, b) {
+    if (a === b) return 1;
+    const m = Math.max(a.length, b.length);
+    return m ? 1 - distanciaEdicion(a, b) / m : 0;
+}
+// 0 a 1. No importa el orden de las palabras ni que falte un segundo nombre o apellido
+function similitudNombres(a, b) {
+    const ta = normalizarNombre(a).split(' ').filter(t => t.length > 1);
+    const tb = normalizarNombre(b).split(' ').filter(t => t.length > 1);
+    if (!ta.length || !tb.length) return 0;
+    const corto = ta.length <= tb.length ? ta : tb;
+    const largo = ta.length <= tb.length ? tb : ta;
+    let suma = 0;
+    corto.forEach(t => {
+        let mejor = 0;
+        largo.forEach(u => { const s = similitudPalabra(t, u); if (s > mejor) mejor = s; });
+        suma += mejor;
+    });
+    return (suma / corto.length) * (0.7 + 0.3 * (corto.length / largo.length));
+}
+const UMBRAL_NOMBRE = 0.82;
+// Devuelve { corredor, por } o null. `usados` evita que dos resultados se unan al mismo corredor por nombre.
+function buscarCorredor(r, usados) {
+    const ced = normalizarId(r.cedula), uci = normalizarId(r.uci);
+    const dor = (r.dorsal || '').toString().trim();
+    if (ced) { const c = tablaCorredores.find(x => normalizarId(x.cedula) === ced); if (c) return { corredor: c, por: 'cedula' }; }
+    if (uci) { const c = tablaCorredores.find(x => normalizarId(x.uci) === uci); if (c) return { corredor: c, por: 'UCI ID' }; }
+    const conflicto = c => (ced && normalizarId(c.cedula) && normalizarId(c.cedula) !== ced) || (uci && normalizarId(c.uci) && normalizarId(c.uci) !== uci);
+    if (dor) {
+        const c = tablaCorredores.find(x => x.dorsal.toString().trim() === dor);
+        // El dorsal puede haberse reutilizado por otra persona: no unir si los identificadores o el nombre claramente no coinciden
+        const otraPersona = c && (conflicto(c) || (c.nombre && r.nombre && similitudNombres(c.nombre, r.nombre) < 0.5));
+        if (c && !otraPersona) return { corredor: c, por: 'dorsal' };
+    }
+    if (r.nombre) {
+        const puntajes = tablaCorredores
+            .filter(c => !usados.has(c) && !conflicto(c))
+            .map(c => ({ c, s: similitudNombres(c.nombre, r.nombre) }))
+            .sort((x, y) => y.s - x.s);
+        if (puntajes.length && puntajes[0].s >= UMBRAL_NOMBRE && (puntajes.length === 1 || puntajes[0].s - puntajes[1].s >= 0.05)) {
+            return { corredor: puntajes[0].c, por: 'nombre', similitud: puntajes[0].s };
+        }
+    }
+    return null;
+}
+
 function normalizarTexto(t) {
     if (!t) return '';
     return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7F]/g, '');
@@ -140,6 +209,8 @@ function importarTabla(event) {
             pos_c: d.POS_C || d.pos_c || '',
             evento: d.EVENTO || d.evento || '',
             dorsal: d.DORSAL || d.dorsal || '',
+            cedula: normalizarId(d.CEDULA || d.cedula || ''),
+            uci: normalizarId(d.UCI_ID || d.uci_id || d.UCI || d.uci || ''),
             nombre: d.NOMBRE_BD || d.nombre_bd || d.NOMBRE || '',
             categoria: d.NUEVA_CATEGORIA || d.nueva_categoria || d.CATEGORIA || '',
             equipo: d.EQUIPO || d.equipo || '',
@@ -201,6 +272,8 @@ function importarResultados(event) {
         // Detectar columnas flexiblemente
         const resultados = datos.map(d => ({
             dorsal: (d.PLACA || d.placa || d.DORSAL || d.dorsal || d.NUMERO || d.numero || '').toString().trim(),
+            cedula: normalizarId(d.CEDULA || d.cedula || ''),
+            uci: normalizarId(d.UCI_ID || d.uci_id || d.UCI || d.uci || ''),
             nombre: d.NOMBRE || d.nombre || d.NOMBRE_BD || '',
             categoria: d.CATEGORIA || d.categoria || d.NUEVA_CATEGORIA || d.nueva_categoria || '',
             equipo: d.EQUIPO || d.equipo || '',
@@ -259,15 +332,31 @@ function calcularGeneral() {
         let asignados = 0;
         let noEncontrados = 0;
         let creados = 0;
+        const usados = new Set();
+        const unidos = { cedula: 0, 'UCI ID': 0, dorsal: 0, nombre: 0 };
+        const porNombre = [];
 
         // Asignar puntos a cada corredor en la tabla
         resultadosFechaActual.forEach(r => {
-            let corredor = tablaCorredores.find(c => c.dorsal.toString().trim() === r.dorsal.toString().trim());
-            // Corredor que no esta en la tabla acumulada (serie nueva o corredor nuevo): se agrega solo
-            if (!corredor && r.dorsal && fechaActualIdx >= 0 && fechaActualIdx < 5) {
-                corredor = { pos_c: '', evento: r.evento || '', dorsal: r.dorsal.toString().trim(), nombre: r.nombre || '', categoria: r.categoria || '', equipo: r.equipo || '', ptos: [0, 0, 0, 0, 0] };
-                tablaCorredores.push(corredor);
-                creados++;
+            let corredor = null;
+            if (fechaActualIdx >= 0 && fechaActualIdx < 5) {
+                const m = buscarCorredor(r, usados);
+                if (m) {
+                    corredor = m.corredor;
+                    usados.add(corredor);
+                    unidos[m.por]++;
+                    if (m.por === 'nombre') porNombre.push(`${r.nombre} (resultado) = ${corredor.nombre} (tabla)`);
+                    // Completar datos que faltaban y quedarse con el dorsal mas reciente
+                    if (!normalizarId(corredor.cedula) && normalizarId(r.cedula)) corredor.cedula = normalizarId(r.cedula);
+                    if (!normalizarId(corredor.uci) && normalizarId(r.uci)) corredor.uci = normalizarId(r.uci);
+                    if (r.dorsal && corredor.dorsal.toString().trim() !== r.dorsal.toString().trim()) corredor.dorsal = r.dorsal.toString().trim();
+                } else if (r.dorsal || r.nombre) {
+                    // Corredor que no esta en la tabla acumulada (serie nueva o corredor nuevo): se agrega solo
+                    corredor = { pos_c: '', evento: r.evento || '', dorsal: (r.dorsal || '').toString().trim(), cedula: normalizarId(r.cedula), uci: normalizarId(r.uci), nombre: r.nombre || '', categoria: r.categoria || '', equipo: r.equipo || '', ptos: [0, 0, 0, 0, 0] };
+                    tablaCorredores.push(corredor);
+                    usados.add(corredor);
+                    creados++;
+                }
             }
             if (corredor && fechaActualIdx >= 0 && fechaActualIdx < 5) {
                 const estado = r.estado ? r.estado.toUpperCase().trim() : '';
@@ -286,7 +375,16 @@ function calcularGeneral() {
             }
         });
         if (creados) actualizarFiltros();
-        mostrarNotificacion(`Puntos asignados a ${asignados} corredores` + (creados ? ` (${creados} agregados a la tabla)` : '') + (noEncontrados ? ` (${noEncontrados} sin asignar)` : ''), 'info');
+        const partes = [];
+        if (unidos.cedula) partes.push(`${unidos.cedula} por cedula`);
+        if (unidos['UCI ID']) partes.push(`${unidos['UCI ID']} por UCI ID`);
+        if (unidos.dorsal) partes.push(`${unidos.dorsal} por dorsal`);
+        if (unidos.nombre) partes.push(`${unidos.nombre} por nombre aproximado`);
+        mostrarNotificacion(`Puntos asignados a ${asignados} corredores` + (partes.length ? ` (${partes.join(', ')})` : '') + (creados ? ` (${creados} agregados a la tabla)` : '') + (noEncontrados ? ` (${noEncontrados} sin asignar)` : ''), 'info');
+        if (porNombre.length) {
+            window.unidosPorNombre = porNombre;
+            mostrarNotificacion('Revisa las uniones por nombre: ' + porNombre.slice(0, 3).join(' | ') + (porNombre.length > 3 ? ` y ${porNombre.length - 3} mas` : ''), 'info');
+        }
     }
 
     // Calcular TOTAL, #VECES, MIN para cada corredor

@@ -129,6 +129,14 @@
                         </select>
                     </div>
                     <div class="form-grupo">
+                        <label for="cedula-corredor">Cedula:</label>
+                        <input type="text" id="cedula-corredor" placeholder="Opcional">
+                    </div>
+                    <div class="form-grupo">
+                        <label for="uci-corredor">UCI ID:</label>
+                        <input type="text" id="uci-corredor" placeholder="Opcional">
+                    </div>
+                    <div class="form-grupo">
                         <label for="evento-corredor">Evento:</label>
                         <input type="text" id="evento-corredor" placeholder="Ej: Reto" list="lista-eventos">
                         <datalist id="lista-eventos"></datalist>
@@ -148,7 +156,7 @@
                         <button class="btn btn-plantilla" onclick="descargarPlantilla()">Descargar plantilla</button>
                         <input type="file" id="archivo-csv" accept=".csv,.xls,.xlsx" style="display:none">
                     </div>
-                    <p class="importar-ayuda">Formato: <strong>Dorsal, Nombre, Equipo, Categoria, Evento, Sexo (M/F)</strong></p>
+                    <p class="importar-ayuda">Formato: <strong>Dorsal, Nombre, Equipo, Categoria, Evento, Sexo (M/F), Cedula, UCI_ID</strong> (cedula y UCI ID opcionales; en Excel formatea esas columnas como Texto)</p>
                 </div>
                 <p class="contador" style="margin-top:10px;">Corredores registrados: <span id="total-corredores">0</span></p>
                 <!-- Buscar, editar, borrar -->

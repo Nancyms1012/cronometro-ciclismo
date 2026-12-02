@@ -258,6 +258,8 @@ const inputCategoriaCorredor = document.getElementById('categoria-corredor');
 const inputEventoCorredor = document.getElementById('evento-corredor');
 const inputLicenciaCorredor = document.getElementById('licencia-corredor');
 const inputSexoCorredor = document.getElementById('sexo-corredor');
+const inputCedulaCorredor = document.getElementById('cedula-corredor');
+const inputUciCorredor = document.getElementById('uci-corredor');
 const btnAgregarCorredor = document.getElementById('btn-agregar-corredor');
 const selectTipoEvento = document.getElementById('tipo-evento');
 const selectFormatoEvento = document.getElementById('formato-evento');
@@ -514,19 +516,28 @@ function enviarResultadosSerie() {
     llegadas.slice().sort(cmpCategoria).forEach(l => {
         const k = claveConfig(l.evento, l.categoria);
         cont[k] = (cont[k] || 0) + 1;
-        filas.push({ dorsal: l.dorsal, nombre: l.nombre, categoria: l.categoria || '', equipo: l.equipo || '', evento: l.evento || '', tiempo: l.tiempoRealFormateado, estado: '', pos: String(cont[k]) });
+        const ci = corredores.find(c => c.dorsal === l.dorsal) || {};
+        filas.push({ cedula: ci.cedula || '', uci: ci.uci || '', dorsal: l.dorsal, nombre: l.nombre, categoria: l.categoria || '', equipo: l.equipo || '', evento: l.evento || '', tiempo: l.tiempoRealFormateado, estado: '', pos: String(cont[k]) });
     });
     const conLlegada = new Set(llegadas.map(l => l.dorsal));
     corredores.forEach(c => {
         if (conLlegada.has(c.dorsal)) return;
         const est = estadosCorredor[c.dorsal];
         const estado = (est === 'DNF' || est === 'DSQ' || est === 'DNS') ? est : 'DNS';
-        filas.push({ dorsal: c.dorsal, nombre: c.nombre, categoria: c.categoria || '', equipo: c.equipo || '', evento: c.evento || '', tiempo: '', estado, pos: '' });
+        filas.push({ cedula: c.cedula || '', uci: c.uci || '', dorsal: c.dorsal, nombre: c.nombre, categoria: c.categoria || '', equipo: c.equipo || '', evento: c.evento || '', tiempo: '', estado, pos: '' });
     });
     actualizarSerie({ resultadosFechaActual: filas });
     mostrarNotificacion(`${filas.length} resultados enviados a la tabla general`, 'exito');
     if (window.cronoMostrarTab) window.cronoMostrarTab('general');
 }
+
+// --- Identificadores (cedula / UCI ID): solo letras y numeros; la notacion cientifica de Excel se descarta ---
+function limpiarId(v) {
+    const t = String(v || '').trim();
+    if (/^\d+([.,]\d+)?e\+?\d+$/i.test(t)) return '';
+    return t.replace(/[^0-9a-z]/gi, '').toUpperCase();
+}
+function esNotacionCientifica(v) { return /^\d+([.,]\d+)?e\+?\d+$/i.test(String(v || '').trim()); }
 
 // --- Sexo: normalizar valores (M/F) ---
 function normalizarSexo(v) {
@@ -546,12 +557,15 @@ function agregarCorredor() {
     const evento = inputEventoCorredor.value.trim();
     const licencia = inputLicenciaCorredor.value;
     const sexo = inputSexoCorredor.value;
+    const cedula = limpiarId(inputCedulaCorredor.value);
+    const uci = limpiarId(inputUciCorredor.value);
     if (!dorsal || !nombre) { mostrarNotificacion('Dorsal y nombre son obligatorios', 'error'); return; }
     if (corredores.find(c => c.dorsal === dorsal)) { mostrarNotificacion(`Dorsal #${dorsal} ya existe`, 'error'); return; }
-    corredores.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo });
+    corredores.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo, cedula, uci });
     renderizarCorredores(); renderizarBotonesRapidos(); renderizarPendientes();
     actualizarDatalists(); renderizarSalidas();
     inputDorsal.value = ''; inputNombreCorredor.value = ''; inputEquipo.value = '';
+    inputCedulaCorredor.value = ''; inputUciCorredor.value = '';
     inputDorsal.focus();
     mostrarNotificacion(`#${dorsal} ${nombre} registrado`, 'exito');
 }
@@ -582,6 +596,10 @@ function editarCorredor(dorsal) {
     if (nuevaLicencia === null) return;
     const nuevoSexo = prompt('Sexo (M/F, vacio si no aplica):', corredor.sexo || '');
     if (nuevoSexo === null) return;
+    const nuevaCedula = prompt('Cedula (opcional):', corredor.cedula || '');
+    if (nuevaCedula === null) return;
+    const nuevoUci = prompt('UCI ID (opcional):', corredor.uci || '');
+    if (nuevoUci === null) return;
 
     corredor.nombre = nuevoNombre || corredor.nombre;
     corredor.equipo = nuevoEquipo;
@@ -589,6 +607,8 @@ function editarCorredor(dorsal) {
     corredor.evento = nuevoEvento;
     corredor.licencia = (nuevaLicencia.toLowerCase() === 'si' || nuevaLicencia.toLowerCase() === 'sí') ? 'Si' : 'No';
     corredor.sexo = normalizarSexo(nuevoSexo);
+    corredor.cedula = limpiarId(nuevaCedula);
+    corredor.uci = limpiarId(nuevoUci);
 
     // Actualizar tambien en llegadas si ya cruzo la meta
     const llegada = llegadas.find(l => l.dorsal === dorsal);
@@ -646,9 +666,9 @@ function buscarYBorrarCorredor() {
 function exportarBaseDatos() {
     if (corredores.length === 0) { mostrarNotificacion('No hay corredores registrados', 'error'); return; }
     const nombre = inputNombreCarrera.value || 'Carrera';
-    let csv = 'Dorsal,Nombre,Equipo,Categoria,Evento,Licencia,Sexo\n';
+    let csv = 'Dorsal,Nombre,Equipo,Categoria,Evento,Licencia,Sexo,Cedula,UCI_ID\n';
     corredores.forEach(c => {
-        csv += `${c.dorsal},"${c.nombre}","${c.equipo || ''}","${c.categoria || ''}","${c.evento || ''}","${c.licencia || 'No'}","${c.sexo || ''}"\n`;
+        csv += `${c.dorsal},"${c.nombre}","${c.equipo || ''}","${c.categoria || ''}","${c.evento || ''}","${c.licencia || 'No'}","${c.sexo || ''}","${c.cedula || ''}","${c.uci || ''}"\n`;
     });
     descargarCSV(csv, `base_datos_corredores_${nombre.replace(/\s+/g, '_')}`);
 }
@@ -1211,7 +1231,7 @@ function generarPDFPorCategoria() {
 
 // --- Importar CSV ---
 function descargarPlantilla() {
-    const p = 'Dorsal,Nombre,Equipo,Categoria,Evento,Sexo\n1,Juan Perez,Equipo Rojo,Elite,Reto,M\n2,Maria Garcia,Equipo Azul,Sub-23,Reto,F\n3,Carlos Lopez,Club Verde,Master,Endurance,M\n4,Ana Martinez,Club Ciclista,Elite F,Endurance,F\n';
+    const p = 'Dorsal,Nombre,Equipo,Categoria,Evento,Sexo,Cedula,UCI_ID\n1,Juan Perez,Equipo Rojo,Elite,Reto,M,101110111,10012345678\n2,Maria Garcia,Equipo Azul,Sub-23,Reto,F,202220222,\n3,Carlos Lopez,Club Verde,Master,Endurance,M,,10098765432\n4,Ana Martinez,Club Ciclista,Elite F,Endurance,F,,\n';
     const blob = new Blob([p], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
     link.download = 'plantilla_corredores.csv'; link.click();
@@ -1262,6 +1282,9 @@ function parsearCSV(texto) {
     const iE = enc.findIndex(h => h.includes('equipo') || h.includes('team') || h.includes('club'));
     const iC = enc.findIndex(h => h.includes('categoria') || h.includes('category') || h.includes('cat'));
     const iEv = enc.findIndex(h => h.includes('evento') || h.includes('event') || h.includes('modalidad'));
+    const iCed = enc.findIndex(h => h.includes('cedula') || h.includes('identificacion') || h === 'id');
+    const iUci = enc.findIndex(h => h.includes('uci'));
+    let cedulasNotacion = 0;
     const iSexo = enc.findIndex(h => h === 'sexo' || h === 'sex' || h === 'genero' || h === 'género' || h === 'gender');
     const iLic = enc.findIndex(h => h.includes('licencia') || h.includes('lic') || h.includes('federacion'));
 
@@ -1270,7 +1293,7 @@ function parsearCSV(texto) {
     for (let i = inicio; i < lineas.length; i++) {
         const cols = parsearLineaCSV(lineas[i], sep);
         if (cols.length < 2) continue;
-        let dorsal, nombre, equipo, categoria, evento, licencia, sexo;
+        let dorsal, nombre, equipo, categoria, evento, licencia, sexo, cedula = '', uci = '';
         if (iD !== -1 && iN !== -1) {
             dorsal = (cols[iD] || '').trim(); nombre = (cols[iN] || '').trim();
             equipo = iE !== -1 ? (cols[iE] || '').trim() : '';
@@ -1278,6 +1301,8 @@ function parsearCSV(texto) {
             evento = iEv !== -1 ? (cols[iEv] || '').trim() : '';
             licencia = iLic !== -1 ? (cols[iLic] || '').trim() : '';
             sexo = iSexo !== -1 ? normalizarSexo(cols[iSexo]) : '';
+            if (iCed !== -1) { if (esNotacionCientifica(cols[iCed])) cedulasNotacion++; cedula = limpiarId(cols[iCed]); }
+            if (iUci !== -1) { if (esNotacionCientifica(cols[iUci])) cedulasNotacion++; uci = limpiarId(cols[iUci]); }
         } else {
             dorsal = cols[0].trim(); nombre = cols[1].trim();
             equipo = cols[2] ? cols[2].trim() : '';
@@ -1285,10 +1310,13 @@ function parsearCSV(texto) {
             evento = cols[4] ? cols[4].trim() : '';
             licencia = cols[5] ? cols[5].trim() : '';
             sexo = cols[6] ? normalizarSexo(cols[6]) : '';
+            cedula = limpiarId(cols[7]);
+            uci = limpiarId(cols[8]);
         }
         if (!dorsal || !nombre || isNaN(dorsal)) continue;
-        resultados.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo });
+        resultados.push({ dorsal, nombre, equipo, categoria, evento, licencia, sexo, cedula, uci });
     }
+    resultados.cedulasNotacion = cedulasNotacion;
     return resultados;
 }
 
@@ -1307,7 +1335,7 @@ function mostrarPrevisualizacion(importados) {
     const cats = [...new Set(importados.map(c => c.categoria).filter(c => c))];
     const evts = [...new Set(importados.map(c => c.evento).filter(e => e))];
     let tabla = importados.map(c => `<tr><td>${c.dorsal}</td><td>${c.nombre}</td><td>${c.equipo||'-'}</td><td>${c.categoria||'-'}</td><td>${c.evento||'-'}</td><td>${c.licencia||'-'}</td><td>${c.sexo||'-'}</td></tr>`).join('');
-    let info = ''; if (cats.length) info += `Categorias: <span>${cats.join(', ')}</span><br>`; if (evts.length) info += `Eventos: <span>${evts.join(', ')}</span>`;
+    let info = ''; if (importados.cedulasNotacion) info += `<span style="color:#f39c12">Aviso: ${importados.cedulasNotacion} cedula(s)/UCI ID en notacion cientifica se ignoraron. En Excel formatea esas columnas como Texto.</span><br>`; if (cats.length) info += `Categorias: <span>${cats.join(', ')}</span><br>`; if (evts.length) info += `Eventos: <span>${evts.join(', ')}</span>`;
     const tiene = corredores.length > 0;
     const modal = document.createElement('div'); modal.className = 'modal-overlay'; modal.id = 'modal-importar';
     modal.innerHTML = `<div class="modal-content"><h3>Vista previa</h3>
@@ -1330,7 +1358,7 @@ function confirmarImportacion(modo) {
     let ok = 0, dup = 0;
     nuevos.forEach(c => {
         if (corredores.find(x => x.dorsal === c.dorsal)) { dup++; }
-        else { corredores.push({ dorsal: c.dorsal, nombre: c.nombre, equipo: c.equipo, categoria: c.categoria, evento: c.evento, licencia: c.licencia || '', sexo: c.sexo || '' }); ok++; }
+        else { corredores.push({ dorsal: c.dorsal, nombre: c.nombre, equipo: c.equipo, categoria: c.categoria, evento: c.evento, licencia: c.licencia || '', sexo: c.sexo || '', cedula: c.cedula || '', uci: c.uci || '' }); ok++; }
     });
     const evtsDetectados = [...new Set(nuevos.map(c => c.evento).filter(e => e))];
     if (evtsDetectados.length && !inputEventos.value) inputEventos.value = evtsDetectados.join(', ');

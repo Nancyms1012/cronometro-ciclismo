@@ -14,6 +14,12 @@ Se elige en **Configuraciones > 1. Configuracion del Evento**.
 | Atletismo, XCM | Una sola llegada por corredor | Clasificacion por tiempo (comportamiento original) |
 | XCC, XCO, XCE | Por vueltas | Cada paso por meta suma una vuelta; clasificacion por vueltas y luego tiempo |
 
+## Formato del evento
+
+En **Configuraciones > 1** hay un selector **Formato del evento**:
+- **Fecha unica** (por defecto): un solo evento.
+- **Serie por fechas (suma de puntos):** habilita la pestaña **Tabla general** (y su opcion en el menu de barras), que muestra `general.html` dentro de la app (acumulado de puntos con descartes, Top 5 y PDF). Al volver a "Fecha unica" la pestaña se oculta.
+
 ## Pantallas
 
 - **Barra superior fija:** icono de barras (menu) y etiqueta con el tipo de evento.

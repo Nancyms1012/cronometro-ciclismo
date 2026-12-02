@@ -42,8 +42,8 @@
 
             <!-- Importar tabla acumulada -->
             <section class="seccion">
-                <h2>2. Importar Tabla Acumulada</h2>
-                <p class="instruccion">Importa el CSV/Excel con los puntos de fechas anteriores. Formato: POS_C, EVENTO, DORSAL, NOMBRE_BD, NUEVA_CATEGORIA, EQUIPO, I_PTOS, II_PTOS, III_PTOS, IV_PTOS, V_PTOS, #VECES, TOTAL, MIN</p>
+                <h2>2. Importar Tabla Acumulada (opcional)</h2>
+                <p class="instruccion">Solo si la serie ya tiene fechas corridas fuera del cronometro. Si no, se arma sola con los resultados que envia el cronometro. Importa el CSV/Excel con los puntos de fechas anteriores. Formato: POS_C, EVENTO, DORSAL, NOMBRE_BD, NUEVA_CATEGORIA, EQUIPO, I_PTOS, II_PTOS, III_PTOS, IV_PTOS, V_PTOS, #VECES, TOTAL, MIN</p>
                 <div class="resultados-controles">
                     <button class="btn btn-importar" onclick="document.getElementById('archivo-tabla').click()">Importar Tabla Acumulada (CSV)</button>
                     <input type="file" id="archivo-tabla" accept=".csv,.txt" style="display:none" onchange="importarTabla(event)">
@@ -53,8 +53,8 @@
 
             <!-- Importar tabla de puntos -->
             <section class="seccion">
-                <h2>3. Tabla de Puntos por Posicion</h2>
-                <p class="instruccion">Importa el CSV con la tabla: Posicion, Puntos. El sistema asignara puntos segun la posicion en cada categoria.</p>
+                <h2>3. Tabla de Puntos por Posicion (opcional)</h2>
+                <p class="instruccion">Si no importas nada se usan 100 a 1 puntos. Importa el CSV con la tabla: Posicion, Puntos. El sistema asignara puntos segun la posicion en cada categoria.</p>
                 <div class="resultados-controles">
                     <button class="btn btn-importar" onclick="document.getElementById('archivo-puntos').click()">Importar Tabla de Puntos (CSV)</button>
                     <input type="file" id="archivo-puntos" accept=".csv,.txt" style="display:none" onchange="importarPuntos(event)">
@@ -65,8 +65,8 @@
 
             <!-- Importar resultados fecha actual -->
             <section class="seccion">
-                <h2>4. Resultados Fecha Actual</h2>
-                <p class="instruccion">Importa los resultados de la fecha actual (CSV con POS, DORSAL, CATEGORIA, EVENTO, ESTADO). Los puntos se asignaran automaticamente segun la posicion por categoria.</p>
+                <h2>4. Resultados Fecha Actual (opcional)</h2>
+                <p class="instruccion">Normalmente llegan solos con "Enviar resultados a la tabla general" en el cronometro. Importa los resultados de la fecha actual (CSV con POS, DORSAL, CATEGORIA, EVENTO, ESTADO). Los puntos se asignaran automaticamente segun la posicion por categoria.</p>
                 <div class="resultados-controles">
                     <button class="btn btn-importar" onclick="document.getElementById('archivo-resultados').click()">Importar Resultados Fecha Actual</button>
                     <input type="file" id="archivo-resultados" accept=".csv,.txt" style="display:none" onchange="importarResultados(event)">

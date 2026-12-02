@@ -42,7 +42,7 @@ function restaurarSerie() {
     if (Array.isArray(s.resultadosFechaActual)) resultadosFechaActual = s.resultadosFechaActual;
     actualizarFiltros();
     actualizarInfos();
-    if (tablaCorredores.length) { window.__silencio = true; calcularGeneral(); window.__silencio = false; }
+    if (tablaCorredores.length || resultadosFechaActual.length) { window.__silencio = true; calcularGeneral(); window.__silencio = false; }
 }
 ['nombre-serie', 'num-fechas', 'fecha-actual', 'fechas-descarte'].forEach(id => {
     document.getElementById(id).addEventListener('change', guardarConfigSerie);
@@ -247,7 +247,9 @@ function obtenerPuntosPorPosicion(pos) {
 
 // --- Calcular tabla general ---
 function calcularGeneral() {
-    if (tablaCorredores.length === 0) { mostrarNotificacion('Importa la tabla acumulada primero', 'error'); return; }
+    if (tablaCorredores.length === 0 && resultadosFechaActual.length === 0) { mostrarNotificacion('Envia los resultados desde el cronometro o importa la tabla acumulada', 'error'); return; }
+    // Sin tabla de puntos cargada: usar 100 a 1 por defecto (se puede importar otra)
+    if (tablaPuntos.length === 0) { const sil = window.__silencio; window.__silencio = true; cargarPuntosDefault(); window.__silencio = sil; }
 
     const fechaActualIdx = parseInt(document.getElementById('fecha-actual').value) - 1;
     const numDescarte = parseInt(document.getElementById('fechas-descarte').value) || 1;
@@ -256,10 +258,17 @@ function calcularGeneral() {
     if (resultadosFechaActual.length > 0 && tablaPuntos.length > 0) {
         let asignados = 0;
         let noEncontrados = 0;
+        let creados = 0;
 
         // Asignar puntos a cada corredor en la tabla
         resultadosFechaActual.forEach(r => {
-            const corredor = tablaCorredores.find(c => c.dorsal.toString().trim() === r.dorsal.toString().trim());
+            let corredor = tablaCorredores.find(c => c.dorsal.toString().trim() === r.dorsal.toString().trim());
+            // Corredor que no esta en la tabla acumulada (serie nueva o corredor nuevo): se agrega solo
+            if (!corredor && r.dorsal && fechaActualIdx >= 0 && fechaActualIdx < 5) {
+                corredor = { pos_c: '', evento: r.evento || '', dorsal: r.dorsal.toString().trim(), nombre: r.nombre || '', categoria: r.categoria || '', equipo: r.equipo || '', ptos: [0, 0, 0, 0, 0] };
+                tablaCorredores.push(corredor);
+                creados++;
+            }
             if (corredor && fechaActualIdx >= 0 && fechaActualIdx < 5) {
                 const estado = r.estado ? r.estado.toUpperCase().trim() : '';
                 if (estado === 'DNF' || estado === 'DNS' || estado === 'DSQ') {
@@ -276,7 +285,8 @@ function calcularGeneral() {
                 noEncontrados++;
             }
         });
-        mostrarNotificacion(`Puntos asignados a ${asignados} corredores (${noEncontrados} no encontrados en tabla)`, 'info');
+        if (creados) actualizarFiltros();
+        mostrarNotificacion(`Puntos asignados a ${asignados} corredores` + (creados ? ` (${creados} agregados a la tabla)` : '') + (noEncontrados ? ` (${noEncontrados} sin asignar)` : ''), 'info');
     }
 
     // Calcular TOTAL, #VECES, MIN para cada corredor
@@ -342,6 +352,7 @@ function calcularGeneral() {
     });
 
     guardarEstadoSerie();
+    actualizarInfos();
     renderizarTablaGeneral();
     renderizarTop5();
     mostrarNotificacion(`Tabla calculada: ${tablaCalculada.length} corredores ordenados`, 'exito');

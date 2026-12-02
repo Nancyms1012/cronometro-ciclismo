@@ -27,6 +27,7 @@ function esModoVueltas() { return ['XCC', 'XCO', 'XCE'].indexOf(tipoEvento) !== 
 // --- Modo por vueltas (XCC / XCO / XCE) ---
 let pasos = [];          // [{dorsal, tiempo}] un registro por cada paso por meta (vuelta)
 let configVueltas = {};  // { "evento|categoria": { vueltas: n, minutos: n } }
+let porcentajeCorte = 80; // % de la 1a vuelta del lider usado para la regla de corte (se puede bajar, ej. 60)
 
 function vueltasDe(l) { return (l && l.vueltas) || 0; }
 // Orden: mas vueltas primero y, a igual numero de vueltas, menor tiempo (sin vueltas = solo tiempo)
@@ -68,7 +69,7 @@ function infoCategoria(evento, categoria) {
     const T1 = cruces[1] ? cruces[1].t : null;
     const info = { cr, desfase, cruces, vueltasLider: vl, liderDorsal: cruces[vl].dorsal, T1 };
     if (T1 != null) {
-        info.ochenta = Math.round(T1 * 0.8);
+        info.ochenta = Math.round(T1 * porcentajeCorte / 100);
         if (vl >= 2) info.corte = cruces[vl].t + info.ochenta;
     }
     const cfg = configVueltas[claveConfig(evento, categoria)] || {};
@@ -185,7 +186,7 @@ function renderizarPanel80() {
         const lider = corredores.find(c => c.dorsal === info.liderDorsal);
         let html = `<div class="p80-fila"><b>${label}</b> `;
         html += `<span class="p80-sub">Lider #${info.liderDorsal}${lider ? ' ' + lider.nombre : ''} &middot; ${info.vueltasLider}${info.total ? ' / ' + info.total : ''} vueltas</span>`;
-        if (info.ochenta != null) html += `<div class="p80-linea">80% = <b>${formatearTiempo(info.ochenta)}</b>` +
+        if (info.ochenta != null) html += `<div class="p80-linea">${porcentajeCorte}% = <b>${formatearTiempo(info.ochenta)}</b>` +
             (info.corte != null ? ` &middot; Sacar si pasa despues de <b>${formatearTiempo(info.corte)}</b>${info.desfase ? ` <span class="p80-sub">(reloj ${formatearTiempo(info.corte + info.desfase)})</span>` : ''}` : ' <span class="p80-sub">(corte desde la 2a vuelta)</span>') + '</div>';
         if (info.ratio != null) html += `<div class="p80-linea p80-sub">${info.minutos} min &divide; ${formatearTiempo(info.T1)} = ${info.ratio.toFixed(2)} &rarr; ${info.total} vueltas</div>`;
         else if (info.manual) html += `<div class="p80-linea p80-sub">${info.total} vueltas (manual)</div>`;
@@ -200,7 +201,7 @@ function renderizarPanel80() {
         }
         return html + '</div>';
     }).join('');
-    cont.innerHTML = '<div class="p80-titulo">Regla del 80% por categoria</div>' + filas;
+    cont.innerHTML = `<div class="p80-titulo">Regla del ${porcentajeCorte}% por categoria</div>` + filas;
 }
 setInterval(function () { if (esModoVueltas() && carreraEnCurso) renderizarPanel80(); }, 1000);
 
@@ -214,8 +215,11 @@ function renderizarConfigVueltas() {
     const titulo = tipoEvento === 'XCO' ? 'Vueltas por categoria' : 'Duracion por categoria (minutos)';
     const unidad = tipoEvento === 'XCO' ? 'vueltas' : 'min';
     cont.hidden = false;
-    if (!combos.length) { cont.innerHTML = `<h3 class="subtitulo-config">${titulo}</h3><p class="placeholder-text">Registra corredores para definirlo.</p>`; return; }
-    cont.innerHTML = `<h3 class="subtitulo-config">${titulo}</h3>` + combos.map(combo => {
+    const campoPorc = `<div class="salida-item"><span class="cat-nombre">Porcentaje de corte (regla del 80%)</span>
+        <input type="number" min="1" max="100" id="input-porcentaje-corte" class="input-config-vueltas" value="${porcentajeCorte}">
+        <span class="desfase-info">% (normal 80, a veces 60)</span></div>`;
+    if (!combos.length) { cont.innerHTML = campoPorc + `<h3 class="subtitulo-config">${titulo}</h3><p class="placeholder-text">Registra corredores para definirlo.</p>`; return; }
+    cont.innerHTML = campoPorc + `<h3 class="subtitulo-config">${titulo}</h3>` + combos.map(combo => {
         const [evt, cat] = combo.split('|');
         const label = (evt ? `${cat} (${evt})` : cat).replace(/</g, '&lt;');
         const val = (configVueltas[combo] && configVueltas[combo][campo]) || '';
@@ -228,6 +232,13 @@ function renderizarConfigVueltas() {
 }
 document.getElementById('config-vueltas').addEventListener('change', function (e) {
     const el = e.target;
+    if (el.id === 'input-porcentaje-corte') {
+        const v = parseInt(el.value, 10);
+        porcentajeCorte = (v >= 1 && v <= 100) ? v : 80;
+        el.value = porcentajeCorte;
+        guardarDatos(); renderizarPanel80();
+        return;
+    }
     if (!el.classList || !el.classList.contains('input-config-vueltas')) return;
     const combo = decodeURIComponent(el.dataset.combo);
     configVueltas[combo] = configVueltas[combo] || {};
@@ -402,7 +413,7 @@ function actualizarDesfase(cat, valor) {
 function nuevaCompetencia() {
     if (!confirm('ATENCION: Esto borrara TODOS los datos. Seguro?')) return;
     clearInterval(cronometroInterval);
-    corredores = []; llegadas = []; salidasDesfase = {}; pasos = []; configVueltas = {};
+    corredores = []; llegadas = []; salidasDesfase = {}; pasos = []; configVueltas = {}; porcentajeCorte = 80;
     estadosCorredor = {}; corredoresQueSalieron = null;
     tiempoInicio = null; tiempoTranscurrido = 0;
     carreraEnCurso = false; carreraPausada = false;
@@ -430,7 +441,7 @@ function aplicarTipoEvento() {
     document.body.classList.toggle('modo-vueltas', lap);
     document.getElementById('badge-tipo-evento').textContent = tipoEvento;
     document.getElementById('ayuda-tipo-evento').textContent = lap
-        ? 'Modo por vueltas: cada paso por meta suma una vuelta. Define las vueltas (XCO) o la duracion (XCC / XCE) por categoria en la seccion 3. La regla del 80% aparece en la seccion 6.'
+        ? 'Modo por vueltas: cada paso por meta suma una vuelta. Define las vueltas (XCO) o la duracion (XCC / XCE) por categoria en la seccion 3. La regla de corte (80%, ajustable) aparece en la seccion 6.'
         : 'Una sola llegada por corredor; clasificacion por tiempo.';
     document.getElementById('titulo-registro').textContent = lap ? '5. Registrar Vueltas' : '5. Registrar Llegadas';
     btnRegistrarLlegada.textContent = lap ? 'REGISTRAR VUELTA' : 'REGISTRAR LLEGADA';
@@ -1477,7 +1488,7 @@ inputDorsalLlegada.addEventListener('keypress', e => { if (e.key === 'Enter') re
 function guardarDatos() {
     if (!eventoId) eventoId = generarIdEvento();
     localStorage.setItem('cronometro-ciclismo', JSON.stringify({
-        eventoId, tipoEvento, pasos, configVueltas,
+        eventoId, tipoEvento, pasos, configVueltas, porcentajeCorte,
         nombreCarrera: inputNombreCarrera.value, distancia: inputDistancia.value,
         eventos: inputEventos.value, corredores, llegadas, salidasDesfase,
         estadosCorredor, corredoresQueSalieron
@@ -1497,6 +1508,7 @@ function cargarDatos() {
         llegadas = p.llegadas || [];
         pasos = p.pasos || [];
         configVueltas = p.configVueltas || {};
+        porcentajeCorte = (p.porcentajeCorte >= 1 && p.porcentajeCorte <= 100) ? p.porcentajeCorte : 80;
         salidasDesfase = p.salidasDesfase || {};
         estadosCorredor = p.estadosCorredor || {};
         corredoresQueSalieron = p.corredoresQueSalieron || null;

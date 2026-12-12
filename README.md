@@ -66,6 +66,10 @@ CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo, Cedula, UC
 - `general.html`, `general.js` - Clasificacion general por puntos (no modificados en esta etapa)
 - `HANDOFF.md` - Contexto, decisiones y pendientes
 
+## Respaldo en la nube (opcional)
+
+Configuraciones > 1 > **Respaldo en la nube**: inicia sesion con tu cuenta de Supabase y los eventos se guardan solos (cada evento por separado) y se pueden volver a abrir con **Cargar evento**. Las tablas (`crono_eventos`, `crono_series`) se crean con `supabase/crono_schema.sql`, estan protegidas con login y no tocan las tablas de La Copa. Sin sesion o sin internet la app funciona igual con el guardado local.
+
 ## Datos
 
 Todo se guarda en `localStorage` (clave `cronometro-ciclismo`; la pestaña activa en `cronometro_tab`). No hay respaldo en la nube todavia; exporta CSV al terminar.

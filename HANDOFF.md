@@ -62,10 +62,21 @@ Decision de Nancy: **dos paginas separadas pero conectadas** (cronometro + `gene
 - Los corredores del cronometro tienen campos opcionales `cedula` y `uci` (registro, edicion, importacion CSV con columnas `Cedula` y `UCI_ID`, exportar base de datos, envio a la tabla general). Se guardan solo letras y numeros; cedulas en notacion cientifica de Excel se ignoran con aviso (hay que formatear la columna como Texto). `general.js` tambien acepta `CEDULA` y `UCI_ID` en la tabla acumulada y en los resultados importados.
 - general.js solo maneja 5 fechas de puntos (I a V) y la fecha actual debe ser <= 5.
 
+## Respaldo en la nube (Supabase) - implementado, falta activarlo con las tablas reales
+
+Decision de Nancy (29 nov 2026): usar el proyecto de Supabase de La Copa (`ijqalxopeqyqfzwpfmfj`, llamado "inscripciones") **sin mezclar datos**, y **proteger con login** (opcion C).
+
+- Tablas nuevas con prefijo `crono_` (SQL en `supabase/crono_schema.sql`, Nancy lo corre a mano en el SQL Editor): `crono_eventos` (una fila por evento, `datos` jsonb con el estado completo; `id` = `eventoId`) y `crono_series` (una fila por usuario con el contenido de `cronometro-serie`). No toca tablas de La Copa.
+- Seguridad: RLS activo, politicas solo para `authenticated` con `user_id = auth.uid()`, y `revoke` al rol `anon`. Se necesita un usuario en **Authentication > Users** (correo + contraseña, "Auto Confirm User"). Recomendado desactivar "Allow new users to sign up" (las otras apps de La Copa usan su propio login en `usuarios_evento`, no Supabase Auth).
+- Cliente: `nube.js` (sin librerias; `fetch` directo a `/auth/v1` y `/rest/v1`), con la llave **anon** publica (la proteccion real es RLS). Sesion en `localStorage['cronometro_sb_sesion']` con refresco automatico del token.
+- UI: Configuraciones > 1 > **Respaldo en la nube** (iniciar sesion, Guardar ahora, Cargar evento, Cargar serie, Cerrar sesion) y etiqueta NUBE en la barra superior.
+- Comportamiento: respaldo automatico cada 20 s (solo si cambio algo, hay sesion e internet); "Nueva competencia" sube el evento actual antes de borrar; "Cargar evento" guarda el actual y reemplaza los datos del navegador (usa `window.__noGuardar` para que el guardado automatico no pise lo cargado). La app sigue funcionando sin sesion y sin internet (localStorage).
+- Estado de pruebas: probado en navegador contra un Supabase **simulado** (login, subida, refresco de token, cargar evento, tablas inexistentes). **No probado contra el proyecto real** (falta que Nancy cree tablas y usuario).
+
 ## Pendientes / ideas
 
 1. Probar el modo por vueltas en una carrera real o de practica.
-2. Conectar a Supabase en proyecto aparte (opcion 1): `eventos`, `corredores`, `pasos` con `evento_id`; sincronizar con respaldo local.
+2. Probar el respaldo en la nube con las tablas reales; mas adelante, si hace falta, separar el evento en tablas por corredor/vuelta.
 3. Porcentaje de corte por categoria (hoy es uno solo para todo el evento) si hace falta.
 4. Pantallas < 900 px: la tira del cronometro no queda fija y el panel flotante tapa el dorsal.
 5. XCC/XCE: no hay cierre automatico de carrera ni "tiempo restante"; la duracion solo sirve para estimar vueltas.

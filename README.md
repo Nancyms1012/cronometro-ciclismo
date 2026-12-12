@@ -63,7 +63,9 @@ CSV con encabezado: `Dorsal, Nombre, Equipo, Categoria, Evento, Sexo, Cedula, UC
 - `index.html` - Estructura y logica de pestañas/menu/panel flotante
 - `styles.css` - Estilos
 - `app.js` - Logica de la aplicacion
-- `general.html`, `general.js` - Clasificacion general por puntos (no modificados en esta etapa)
+- `nube.js` - Respaldo en la nube (Supabase, con login)
+- `general.html`, `general.js` - Tabla general de la serie por fechas (acumulado de puntos, Top 5, PDF)
+- `supabase/crono_schema.sql` - SQL de las tablas de la nube
 - `HANDOFF.md` - Contexto, decisiones y pendientes
 
 ## Respaldo en la nube (opcional)
@@ -72,4 +74,4 @@ Configuraciones > 1 > **Respaldo en la nube**: inicia sesion con tu cuenta de Su
 
 ## Datos
 
-Todo se guarda en `localStorage` (clave `cronometro-ciclismo`; la pestaña activa en `cronometro_tab`). No hay respaldo en la nube todavia; exporta CSV al terminar.
+Todo se guarda en `localStorage` (evento actual en `cronometro-ciclismo`, serie por fechas en `cronometro-serie`, pestaña activa en `cronometro_tab`). Solo hay un evento a la vez en el navegador: "Nueva competencia" lo borra. Para conservar los eventos usa el respaldo en la nube (con sesion se sube el evento antes de borrar) y exporta CSV/PDF al terminar.

@@ -1,21 +1,21 @@
 # HANDOFF - Cronometro Ciclismo
 
-Actualizado: 29 nov 2026. Usuaria: Nancy (Nancyms1012). UI en español, sin instalar software (todo por git push / navegador). Recarga con Ctrl+Shift+R tras cada cambio.
+Sesion de trabajo: 29 nov 2026 (ver `git log` para la fecha del ultimo cambio). Usuaria: Nancy (Nancyms1012). UI en español, sin instalar software (todo por git push / navegador). Recarga con Ctrl+Shift+R tras cada cambio.
 
 - Repo: Nancyms1012/cronometro-ciclismo, rama `main` (push directo a main).
 - Sitio: https://nancyms1012.github.io/cronometro-ciclismo/ (GitHub Pages; tarda ~30-60 s en publicar).
-- Sitio estatico HTML + CSS + JS (`index.html`, `styles.css`, `app.js`; `general.html`/`general.js` no se tocaron). Sin build.
-- Datos en `localStorage`: `cronometro-ciclismo` (todo el evento) y `cronometro_tab` (pestaña activa).
+- Sitio estatico HTML + CSS + JS. Sin build. Archivos: `index.html`, `styles.css`, `app.js` (cronometro), `nube.js` (respaldo en la nube), `general.html` + `general.js` (tabla general de la serie), `supabase/crono_schema.sql` (SQL de las tablas de la nube).
+- Datos en `localStorage`: `cronometro-ciclismo` (evento actual), `cronometro_tab` (pestaña activa), `cronometro-serie` (serie por fechas, compartida con general.html) y `cronometro_sb_sesion` (sesion de la nube).
 
 ## Relacion con otras apps
 
-Independiente de La Copa (control-evento / formulario-inscripciones). La idea de Nancy es llevarlo a Supabase **como pagina independiente en un proyecto de Supabase aparte (opcion 1)**, para no mezclar eventos con los de La Copa. Ya se guarda un `eventoId` unico por evento (se regenera en "Nueva competencia") para separar eventos al sincronizar. Todavia no hay conexion a Supabase.
+Independiente de La Copa (control-evento / formulario-inscripciones) en codigo y datos. Comparte solo el **proyecto de Supabase** `ijqalxopeqyqfzwpfmfj` (el de La Copa, llamado "inscripciones") para el respaldo en la nube, con tablas propias `crono_*` protegidas con login (ver "Respaldo en la nube"). Cada evento tiene un `eventoId` unico que se usa como `id` en la nube.
 
 ## Estado guardado (localStorage `cronometro-ciclismo`)
 
-`eventoId, tipoEvento, pasos, configVueltas, porcentajeCorte, nombreCarrera, distancia, eventos, corredores, llegadas, salidasDesfase, estadosCorredor, corredoresQueSalieron`
+`eventoId, tipoEvento, formatoEvento, pasos, configVueltas, porcentajeCorte, nombreCarrera, distancia, eventos, corredores, llegadas, salidasDesfase, estadosCorredor, corredoresQueSalieron` (se arma con `armarEstado()`; `guardarDatos()` lo guarda y no hace nada si `window.__noGuardar`)
 
-- `corredores[]`: `{dorsal, nombre, equipo, categoria, evento, licencia, sexo}` (dorsal es string; sexo 'M'|'F'|'').
+- `corredores[]`: `{dorsal, nombre, equipo, categoria, evento, licencia, sexo, cedula, uci}` (dorsal es string; sexo 'M'|'F'|''; cedula y uci solo letras/numeros, opcionales).
 - `llegadas[]`: clasificacion. En modo clasico se llena al registrar; **en modo por vueltas se DERIVA de `pasos`** con `recalcularLlegadasDesdePasos()` (no editar `llegadas` a mano en ese modo). Trae `vueltas`.
 - `pasos[]`: `{dorsal, tiempo}` un registro por paso por meta (tiempo = cronometro en ms). El numero de vuelta se calcula por orden de tiempo.
 - `salidasDesfase`: minutos de desfase por `evento|categoria` (o categoria sola).
@@ -25,8 +25,8 @@ Independiente de La Copa (control-evento / formulario-inscripciones). La idea de
 
 ## Interfaz
 
-- Barra fija arriba (`.encabezado-app`) con boton de barras (`#btn-menu`) y etiqueta del tipo de evento.
-- Pestañas (`.tabs-principales`, `data-tab` en `#layout-principal`): `config`, `carrera`, `ajustes`, `premiacion`, `exportar`.
+- Barra fija arriba (`.encabezado-app`) con boton de barras (`#btn-menu`), etiqueta del tipo de evento y, a la derecha, el boton **NUBE** (`#btn-nube`, color `#CCFF33`).
+- Pestañas (`.tabs-principales`, `data-tab` en `#layout-principal`): `config`, `carrera`, `ajustes`, `premiacion`, `exportar` y `general` (solo visible con formato "Serie por fechas").
 - El menu abre **paneles flotantes** (clase `.flotante-activo` sobre `.grupo-config`, `.grupo-ajustes`, `.sec-premiacion`, `.sec-exportar`) debajo de la tira fija `.grupo-carrera` (secciones 4 y 5, sticky en pantallas >= 900 px). Si se usa el menu desde otra pestaña, vuelve a Carrera. Boton "Pagina completa" pasa el panel a su pestaña. En pantallas < 900 px el panel tapa casi todo (limitacion conocida).
 - Numeracion: 1-3 Configuraciones, 4-6 Carrera, 7-8 Ajustes en carrera, 9 Premiacion, 10 Exportar. Nancy pide mantener el orden numerico al mover secciones.
 
@@ -37,6 +37,9 @@ Independiente de La Copa (control-evento / formulario-inscripciones). La idea de
 - Vueltas: `registrarVuelta`, `infoCategoria` (lider por vuelta, 1a vuelta, % de corte, corte, total, fin del lider), `haTerminado`, `categoriaCerrada`, `renderizarPanel80`, `renderizarConfigVueltas`, `renderizarUltimasVueltas`, `aplicarEstadoVueltas`, `marcarLapRapido`.
 - Premiacion: `construirPremiacion(filtroSexo)`; en XCC/XCE queda PARCIAL hasta que la categoria cierre (lider termino y todos terminaron o tienen estado).
 - Sexo: `normalizarSexo()`; filtro `#filtro-sexo-premiacion` afecta pantalla y CSV de premiacion.
+- Identificadores: `limpiarId()`; serie: `aplicarFormatoEvento()`, `enviarResultadosSerie()`, `leerSerie()` / `actualizarSerie()`.
+- `nube.js`: `iniciarSesionNube`, `sincronizarNube`, `respaldarAntesDeBorrar`, `listarEventosNube` / `cargarEventoNube`, `cargarSerieNube`, `renderizarNube`.
+- `general.js`: `buscarCorredor`, `similitudNombres`, `calcularGeneral`, `restaurarSerie`, `guardarEstadoSerie`.
 
 ## Reglas confirmadas con Nancy
 
@@ -69,12 +72,13 @@ Decision de Nancy (29 nov 2026): usar el proyecto de Supabase de La Copa (`ijqal
 - Tablas nuevas con prefijo `crono_` (SQL en `supabase/crono_schema.sql`, Nancy lo corre a mano en el SQL Editor): `crono_eventos` (una fila por evento, `datos` jsonb con el estado completo; `id` = `eventoId`) y `crono_series` (una fila por usuario con el contenido de `cronometro-serie`). No toca tablas de La Copa.
 - Seguridad: RLS activo, politicas solo para `authenticated` con `user_id = auth.uid()`, y `revoke` al rol `anon`. Se necesita un usuario en **Authentication > Users** (correo + contraseña, "Auto Confirm User"). Recomendado desactivar "Allow new users to sign up" (las otras apps de La Copa usan su propio login en `usuarios_evento`, no Supabase Auth).
 - Cliente: `nube.js` (sin librerias; `fetch` directo a `/auth/v1` y `/rest/v1`), con la llave **anon** publica (la proteccion real es RLS). Sesion en `localStorage['cronometro_sb_sesion']` con refresco automatico del token.
-- UI: Configuraciones > 1 > **Respaldo en la nube** (iniciar sesion, Guardar ahora, Cargar evento, Cargar serie, Cerrar sesion) y un **boton NUBE** en la barra superior derecha, color `#CCFF33` (pedido por Nancy): sin sesion abre el formulario de acceso; con sesion hace "Guardar ahora". Texto: NUBE / NUBE ... / NUBE OK / NUBE ! (con borde rojo si hay error).
+- UI: Configuraciones > 1 > **Respaldo en la nube** (boton **Iniciar sesion** tambien en `#CCFF33`, Guardar ahora, Cargar evento, Cargar serie, Cerrar sesion) y un **boton NUBE** en la barra superior derecha, color `#CCFF33` (pedido por Nancy): sin sesion abre el formulario de acceso; con sesion hace "Guardar ahora". Texto: NUBE / NUBE ... / NUBE OK / NUBE ! (con borde rojo si hay error).
 - Comportamiento: respaldo automatico cada 20 s (solo si cambio algo, hay sesion e internet); "Nueva competencia" sube el evento actual antes de borrar; "Cargar evento" guarda el actual y reemplaza los datos del navegador (usa `window.__noGuardar` para que el guardado automatico no pise lo cargado). La app sigue funcionando sin sesion y sin internet (localStorage).
 - Estado de pruebas: probado en navegador contra un Supabase **simulado** (login, subida, refresco de token, cargar evento, tablas inexistentes). **No probado contra el proyecto real** (falta que Nancy cree tablas y usuario).
 
 ## Pendientes / ideas
 
+0. **Activar el respaldo en la nube (lo hace Nancy en Supabase):** correr `supabase/crono_schema.sql` en el SQL Editor y crear su usuario en Authentication > Users (Auto Confirm User); recomendado desactivar el registro de nuevos usuarios. Luego probar con un evento de practica.
 1. Probar el modo por vueltas en una carrera real o de practica.
 2. Probar el respaldo en la nube con las tablas reales; mas adelante, si hace falta, separar el evento en tablas por corredor/vuelta.
 3. Porcentaje de corte por categoria (hoy es uno solo para todo el evento) si hace falta.

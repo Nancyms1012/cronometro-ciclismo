@@ -229,3 +229,10 @@ body.modo-vueltas p.solo-vueltas { display: block; }
 #iframe-general { width: 100%; height: calc(100vh - 150px); min-height: 600px; border: 1px solid #0f3460; border-radius: 10px; background: #1a1a2e; }
 .btn[hidden] { display: none; }
 .config-serie { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #0f3460; }
+
+/* ===== Respaldo en la nube ===== */
+.bloque-nube { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #0f3460; }
+.badge-nube { background: #27ae60; color: #fff; border-radius: 12px; padding: 3px 12px; font-size: 0.75rem; font-weight: bold; letter-spacing: 1px; }
+.badge-nube[hidden] { display: none; }
+.badge-nube-error { background: #e74c3c; }
+.nube-evento small { opacity: 0.85; }

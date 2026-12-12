@@ -13,6 +13,7 @@
         </button>
         <h1>Cronometro Ciclismo</h1>
         <span id="badge-tipo-evento" class="badge-tipo-evento"></span>
+        <span id="badge-nube" class="badge-nube" hidden></span>
         <nav id="menu-lista" class="menu-lista" hidden>
             <button type="button" data-panel="config">Configuraciones</button>
             <button type="button" data-panel="ajustes">Ajustes en carrera</button>
@@ -63,6 +64,27 @@
                         <option value="serie">Serie por fechas (suma de puntos)</option>
                     </select>
                     <p id="ayuda-formato-evento" class="importar-ayuda" style="margin-top:6px;"></p>
+                </div>
+                <div class="bloque-nube">
+                    <h3 class="subtitulo-config">Respaldo en la nube (Supabase)</h3>
+                    <p id="nube-estado" class="importar-ayuda"></p>
+                    <div id="nube-login">
+                        <div class="form-grupo">
+                            <label for="nube-email">Correo:</label>
+                            <input type="email" id="nube-email" autocomplete="username" placeholder="tu@correo.com">
+                        </div>
+                        <div class="form-grupo">
+                            <label for="nube-password">Contrasena:</label>
+                            <input type="password" id="nube-password" autocomplete="current-password">
+                        </div>
+                        <button type="button" class="btn btn-importar" onclick="iniciarSesionNube()">Iniciar sesion</button>
+                    </div>
+                    <div id="nube-acciones" class="resultados-controles" hidden>
+                        <button type="button" class="btn btn-exportar" onclick="sincronizarNube(true)">Guardar ahora</button>
+                        <button type="button" class="btn btn-exportar" onclick="listarEventosNube()">Cargar evento</button>
+                        <button type="button" class="btn btn-exportar" onclick="cargarSerieNube()" style="background:#8e44ad;">Cargar serie</button>
+                        <button type="button" class="btn btn-reiniciar" onclick="cerrarSesionNube()" style="font-size:0.8rem;padding:7px 12px;">Cerrar sesion</button>
+                    </div>
                 </div>
                 <div class="config-serie" data-requiere-serie hidden>
                     <div class="form-grupo">
@@ -364,6 +386,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="app.js"></script>
+    <script src="nube.js"></script>
     <script>
     // Pestañas (pagina completa) + menu de barras (panel flotante sobre Carrera)
     (function () {

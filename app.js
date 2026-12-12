@@ -416,6 +416,7 @@ function actualizarDesfase(cat, valor) {
 // --- Nueva Competencia ---
 function nuevaCompetencia() {
     if (!confirm('ATENCION: Esto borrara TODOS los datos. Seguro?')) return;
+    if (typeof respaldarAntesDeBorrar === 'function') respaldarAntesDeBorrar(); // si hay sesion en la nube, el evento queda guardado alli
     clearInterval(cronometroInterval);
     corredores = []; llegadas = []; salidasDesfase = {}; pasos = []; configVueltas = {}; porcentajeCorte = 80;
     estadosCorredor = {}; corredoresQueSalieron = null;
@@ -1577,14 +1578,19 @@ inputArchivoCSV.addEventListener('change', procesarArchivoCSV);
 inputDorsalLlegada.addEventListener('keypress', e => { if (e.key === 'Enter') registrarLlegada(); });
 
 // --- localStorage ---
-function guardarDatos() {
-    if (!eventoId) eventoId = generarIdEvento();
-    localStorage.setItem('cronometro-ciclismo', JSON.stringify({
+function armarEstado() {
+    return {
         eventoId, tipoEvento, formatoEvento, pasos, configVueltas, porcentajeCorte,
         nombreCarrera: inputNombreCarrera.value, distancia: inputDistancia.value,
         eventos: inputEventos.value, corredores, llegadas, salidasDesfase,
         estadosCorredor, corredoresQueSalieron
-    }));
+    };
+}
+
+function guardarDatos() {
+    if (window.__noGuardar) return; // se esta cargando otro evento desde la nube
+    if (!eventoId) eventoId = generarIdEvento();
+    localStorage.setItem('cronometro-ciclismo', JSON.stringify(armarEstado()));
 }
 
 function cargarDatos() {

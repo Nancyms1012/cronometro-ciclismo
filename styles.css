@@ -241,3 +241,5 @@ body.modo-vueltas p.solo-vueltas { display: block; }
 .btn-nube { margin-left: auto; background: #CCFF33; color: #1a1a2e; border: 2px solid #CCFF33; border-radius: 12px; padding: 5px 16px; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; cursor: pointer; }
 .btn-nube:hover { filter: brightness(0.92); }
 .btn-nube.nube-error { border-color: #e74c3c; box-shadow: 0 0 0 2px #e74c3c; }
+.btn-iniciar-nube { background: #CCFF33; color: #1a1a2e; }
+.btn-iniciar-nube:hover { filter: brightness(0.92); }

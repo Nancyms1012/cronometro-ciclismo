@@ -13,7 +13,7 @@
         </button>
         <h1>Cronometro Ciclismo</h1>
         <span id="badge-tipo-evento" class="badge-tipo-evento"></span>
-        <span id="badge-nube" class="badge-nube" hidden></span>
+        <button type="button" id="btn-nube" class="btn-nube" title="Respaldo en la nube">NUBE</button>
         <nav id="menu-lista" class="menu-lista" hidden>
             <button type="button" data-panel="config">Configuraciones</button>
             <button type="button" data-panel="ajustes">Ajustes en carrera</button>
@@ -471,6 +471,7 @@
 
         // app.js usa esto para mostrar u ocultar la pestaña Tabla general segun el formato del evento
         window.cronoMostrarTab = mostrarTab;
+        window.cronoAbrirPanel = function (n) { if (abierto !== n) abrirPanel(n); };
         window.cronoTabActual = function () { return layout.getAttribute('data-tab'); };
 
         var guardado = null;

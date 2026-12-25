@@ -9,6 +9,20 @@ let tablaCalculada = []; // resultado final
 
 // --- Guardado compartido con el cronometro (misma clave que usa index.html) ---
 const CLAVE_SERIE = 'cronometro-serie';
+// Serie de hasta 7 fechas (I a VII)
+const MAX_FECHAS = 7;
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+function nFechas() {
+    const n = parseInt(document.getElementById('num-fechas').value) || 5;
+    return Math.max(2, Math.min(MAX_FECHAS, n));
+}
+// Completa con ceros los puntos de datos guardados con menos fechas (series viejas de 5)
+function normalizarPtos(c) {
+    if (!Array.isArray(c.ptos)) c.ptos = [];
+    while (c.ptos.length < MAX_FECHAS) c.ptos.push(0);
+    return c;
+}
+const celdasFechas = (c, n) => ROMANOS.slice(0, n).map((_, i) => c.ptos[i] || '-');
 function leerSerie() { try { return JSON.parse(localStorage.getItem(CLAVE_SERIE)) || {}; } catch (e) { return {}; } }
 function actualizarSerie(patch) {
     const s = leerSerie();
@@ -37,7 +51,7 @@ function actualizarInfos() {
 function restaurarSerie() {
     const s = leerSerie();
     aplicarConfigSerie(s.config);
-    if (Array.isArray(s.tablaCorredores)) tablaCorredores = s.tablaCorredores;
+    if (Array.isArray(s.tablaCorredores)) tablaCorredores = s.tablaCorredores.map(normalizarPtos);
     if (Array.isArray(s.tablaPuntos)) tablaPuntos = s.tablaPuntos;
     if (Array.isArray(s.resultadosFechaActual)) resultadosFechaActual = s.resultadosFechaActual;
     actualizarFiltros();
@@ -214,13 +228,7 @@ function importarTabla(event) {
             nombre: d.NOMBRE_BD || d.nombre_bd || d.NOMBRE || '',
             categoria: d.NUEVA_CATEGORIA || d.nueva_categoria || d.CATEGORIA || '',
             equipo: d.EQUIPO || d.equipo || '',
-            ptos: [
-                parseInt(d.I_PTOS || d.i_ptos || 0) || 0,
-                parseInt(d.II_PTOS || d.ii_ptos || 0) || 0,
-                parseInt(d.III_PTOS || d.iii_ptos || 0) || 0,
-                parseInt(d.IV_PTOS || d.iv_ptos || 0) || 0,
-                parseInt(d.V_PTOS || d.v_ptos || 0) || 0
-            ]
+            ptos: ROMANOS.map(r => parseInt(d[r + '_PTOS'] || d[r.toLowerCase() + '_ptos'] || 0) || 0)
         }));
         actualizarFiltros();
         guardarEstadoSerie();
@@ -339,7 +347,7 @@ function calcularGeneral() {
         // Asignar puntos a cada corredor en la tabla
         resultadosFechaActual.forEach(r => {
             let corredor = null;
-            if (fechaActualIdx >= 0 && fechaActualIdx < 5) {
+            if (fechaActualIdx >= 0 && fechaActualIdx < MAX_FECHAS) {
                 const m = buscarCorredor(r, usados);
                 if (m) {
                     corredor = m.corredor;
@@ -352,13 +360,13 @@ function calcularGeneral() {
                     if (r.dorsal && corredor.dorsal.toString().trim() !== r.dorsal.toString().trim()) corredor.dorsal = r.dorsal.toString().trim();
                 } else if (r.dorsal || r.nombre) {
                     // Corredor que no esta en la tabla acumulada (serie nueva o corredor nuevo): se agrega solo
-                    corredor = { pos_c: '', evento: r.evento || '', dorsal: (r.dorsal || '').toString().trim(), cedula: normalizarId(r.cedula), uci: normalizarId(r.uci), nombre: r.nombre || '', categoria: r.categoria || '', equipo: r.equipo || '', ptos: [0, 0, 0, 0, 0] };
+                    corredor = { pos_c: '', evento: r.evento || '', dorsal: (r.dorsal || '').toString().trim(), cedula: normalizarId(r.cedula), uci: normalizarId(r.uci), nombre: r.nombre || '', categoria: r.categoria || '', equipo: r.equipo || '', ptos: new Array(MAX_FECHAS).fill(0) };
                     tablaCorredores.push(corredor);
                     usados.add(corredor);
                     creados++;
                 }
             }
-            if (corredor && fechaActualIdx >= 0 && fechaActualIdx < 5) {
+            if (corredor && fechaActualIdx >= 0 && fechaActualIdx < MAX_FECHAS) {
                 const estado = r.estado ? r.estado.toUpperCase().trim() : '';
                 if (estado === 'DNF' || estado === 'DNS' || estado === 'DSQ') {
                     corredor.ptos[fechaActualIdx] = 0;
@@ -388,7 +396,8 @@ function calcularGeneral() {
     }
 
     // Calcular TOTAL, #VECES, MIN para cada corredor
-    const numFechas = parseInt(document.getElementById('num-fechas').value) || 5;
+    const numFechas = nFechas();
+    tablaCorredores.forEach(normalizarPtos);
 
     tablaCalculada = tablaCorredores.map(c => {
         // Solo tomar en cuenta las fechas configuradas
@@ -433,7 +442,7 @@ function calcularGeneral() {
         // 5. MIN desc
         if (b.min !== a.min) return b.min - a.min;
         // 6-10. Puntos por fecha de la mas reciente a la mas antigua
-        for (let i = 4; i >= 0; i--) {
+        for (let i = MAX_FECHAS - 1; i >= 0; i--) {
             if (b.ptos[i] !== a.ptos[i]) return b.ptos[i] - a.ptos[i];
         }
         return 0;
@@ -457,6 +466,14 @@ function calcularGeneral() {
 }
 
 
+// Encabezado de la tabla general: una columna por fecha de la serie (hasta 7)
+function actualizarCabeceraGeneral(n) {
+    const fila = document.querySelector('#cuerpo-tabla-general').closest('table').querySelector('thead tr');
+    if (!fila) return;
+    fila.innerHTML = ['Pos', 'Dorsal', 'Nombre', 'Categoria', 'Equipo'].concat(ROMANOS.slice(0, n), ['#Veces', 'Total', 'Min'])
+        .map(t => '<th>' + t + '</th>').join('');
+}
+
 // --- Renderizar tabla general ---
 function renderizarTablaGeneral() {
     const tbody = document.getElementById('cuerpo-tabla-general');
@@ -467,13 +484,14 @@ function renderizarTablaGeneral() {
     if (filtroEvento !== 'todos') datos = datos.filter(c => c.evento === filtroEvento);
     if (filtroCat !== 'todas') datos = datos.filter(c => c.categoria === filtroCat);
 
-    if (datos.length === 0) { tbody.innerHTML = '<tr><td colspan="13" class="tabla-vacia">Sin datos</td></tr>'; return; }
+    const n = nFechas();
+    actualizarCabeceraGeneral(n);
+    if (datos.length === 0) { tbody.innerHTML = '<tr><td colspan="' + (8 + n) + '" class="tabla-vacia">Sin datos</td></tr>'; return; }
 
     tbody.innerHTML = datos.map(c => `<tr>
         <td>${c.pos_c}</td><td>${c.dorsal}</td><td>${c.nombre}</td>
         <td>${c.categoria}</td><td>${c.equipo || '-'}</td>
-        <td>${c.ptos[0] || '-'}</td><td>${c.ptos[1] || '-'}</td><td>${c.ptos[2] || '-'}</td>
-        <td>${c.ptos[3] || '-'}</td><td>${c.ptos[4] || '-'}</td>
+        ${celdasFechas(c, n).map(v => `<td>${v}</td>`).join('')}
         <td>${c.veces}</td><td><strong>${c.total}</strong></td><td>${c.min}</td>
     </tr>`).join('');
 }
@@ -503,9 +521,9 @@ function renderizarTop5() {
         const grupo = grupos[key].slice(0, 5);
         html += `<div class="premiacion-card"><h3>${key}</h3>
             <div class="tabla-container"><table>
-            <thead><tr><th>Pos</th><th>Dorsal</th><th>Nombre</th><th>Equipo</th><th>I</th><th>II</th><th>III</th><th>IV</th><th>V</th><th>#V</th><th>Total</th></tr></thead><tbody>`;
+            <thead><tr><th>Pos</th><th>Dorsal</th><th>Nombre</th><th>Equipo</th>${ROMANOS.slice(0, nFechas()).map(r => '<th>' + r + '</th>').join('')}<th>#V</th><th>Total</th></tr></thead><tbody>`;
         grupo.forEach((c, i) => {
-            html += `<tr><td>${i+1}</td><td>${c.dorsal}</td><td>${c.nombre}</td><td>${c.equipo||'-'}</td><td>${c.ptos[0]||'-'}</td><td>${c.ptos[1]||'-'}</td><td>${c.ptos[2]||'-'}</td><td>${c.ptos[3]||'-'}</td><td>${c.ptos[4]||'-'}</td><td>${c.veces}</td><td><strong>${c.total}</strong></td></tr>`;
+            html += `<tr><td>${i+1}</td><td>${c.dorsal}</td><td>${c.nombre}</td><td>${c.equipo||'-'}</td>${celdasFechas(c, nFechas()).map(v => `<td>${v}</td>`).join('')}<td>${c.veces}</td><td><strong>${c.total}</strong></td></tr>`;
         });
         html += '</tbody></table></div></div>';
     });
@@ -545,9 +563,9 @@ function exportarGeneralCSV() {
     if (tablaCalculada.length === 0) { mostrarNotificacion('Calcula primero', 'error'); return; }
     const nombre = document.getElementById('nombre-serie').value || 'Serie';
     const BOM = '\uFEFF';
-    let csv = 'POS_C,EVENTO,DORSAL,NOMBRE_BD,NUEVA_CATEGORIA,EQUIPO,I_PTOS,II_PTOS,III_PTOS,IV_PTOS,V_PTOS,#VECES,TOTAL,MIN\n';
+    let csv = 'POS_C,EVENTO,DORSAL,NOMBRE_BD,NUEVA_CATEGORIA,EQUIPO,' + ROMANOS.slice(0, nFechas()).map(r => r + '_PTOS').join(',') + ',#VECES,TOTAL,MIN\n';
     tablaCalculada.forEach(c => {
-        csv += `${c.pos_c},"${c.evento}","${c.dorsal}","${c.nombre}","${c.categoria}","${c.equipo||''}",${c.ptos[0]},${c.ptos[1]},${c.ptos[2]},${c.ptos[3]},${c.ptos[4]},${c.veces},${c.total},${c.min}\n`;
+        csv += `${c.pos_c},"${c.evento}","${c.dorsal}","${c.nombre}","${c.categoria}","${c.equipo||''}",${ROMANOS.slice(0, nFechas()).map((_, i) => c.ptos[i] || 0).join(',')},${c.veces},${c.total},${c.min}\n`;
     });
     const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
@@ -572,9 +590,9 @@ function exportarTop5CSV() {
         const [evt, cat] = key.split('|');
         const top5 = grupos[key].slice(0, 5);
         csv += `\n--- ${evt} - ${cat} ---\n`;
-        csv += 'Pos,Dorsal,Nombre,Equipo,I,II,III,IV,V,#Veces,Total\n';
+        csv += 'Pos,Dorsal,Nombre,Equipo,' + ROMANOS.slice(0, nFechas()).join(',') + ',#Veces,Total\n';
         top5.forEach((c, i) => {
-            csv += `${i+1},${c.dorsal},"${c.nombre}","${c.equipo||''}",${c.ptos[0]},${c.ptos[1]},${c.ptos[2]},${c.ptos[3]},${c.ptos[4]},${c.veces},${c.total}\n`;
+            csv += `${i+1},${c.dorsal},"${c.nombre}","${c.equipo||''}",${ROMANOS.slice(0, nFechas()).map((_, i2) => c.ptos[i2] || 0).join(',')},${c.veces},${c.total}\n`;
         });
     });
     const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
@@ -603,18 +621,16 @@ function generarPDFGeneral() {
 
         const datos = tablaCalculada.map(c => [
             c.pos_c, c.dorsal, normalizarTexto(c.nombre), normalizarTexto(c.categoria),
-            normalizarTexto(c.equipo || ''), c.ptos[0] || '-', c.ptos[1] || '-', c.ptos[2] || '-',
-            c.ptos[3] || '-', c.ptos[4] || '-', c.veces, c.total, c.min
-        ]);
+            normalizarTexto(c.equipo || '')].concat(celdasFechas(c, nFechas())).concat([c.veces, c.total, c.min]));
 
         doc.autoTable({
             startY: 27,
-            head: [['Pos', 'Dor', 'Nombre', 'Categoria', 'Equipo', 'I', 'II', 'III', 'IV', 'V', '#V', 'Total', 'Min']],
+            head: [['Pos', 'Dor', 'Nombre', 'Categoria', 'Equipo'].concat(ROMANOS.slice(0, nFechas()), ['#V', 'Total', 'Min'])],
             body: datos,
             styles: { fontSize: 6.5, cellPadding: 1.5 },
             headStyles: { fillColor: [40, 40, 40], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 6 },
             alternateRowStyles: { fillColor: [245, 245, 245] },
-            columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, 11: { fontStyle: 'bold' } }
+            columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, [6 + nFechas()]: { fontStyle: 'bold' } }
         });
 
         doc.save(`tabla_general_${nombre.replace(/\s+/g,'_')}_${new Date().toISOString().split('T')[0]}.pdf`);
@@ -718,19 +734,17 @@ function generarPDFTodo() {
             doc.text(`${grupo.length} corredores`, 14, 21);
 
             const datos = grupo.map(c => [
-                c.pos_c, c.dorsal, normalizarTexto(c.nombre), normalizarTexto(c.equipo || ''),
-                c.ptos[0] || '-', c.ptos[1] || '-', c.ptos[2] || '-', c.ptos[3] || '-', c.ptos[4] || '-',
-                c.veces, c.total, c.min
-            ]);
+                c.pos_c, c.dorsal, normalizarTexto(c.nombre), normalizarTexto(c.equipo || '')
+            ].concat(celdasFechas(c, nFechas()), [c.veces, c.total, c.min]));
 
             doc.autoTable({
                 startY: 25,
-                head: [['Pos', 'Dor', 'Nombre', 'Equipo', 'I', 'II', 'III', 'IV', 'V', '#V', 'Total', 'Min']],
+                head: [['Pos', 'Dor', 'Nombre', 'Equipo'].concat(ROMANOS.slice(0, nFechas()), ['#V', 'Total', 'Min'])],
                 body: datos,
                 styles: { fontSize: 7, cellPadding: 1.5 },
                 headStyles: { fillColor: [40, 40, 40], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 6.5 },
                 alternateRowStyles: { fillColor: [245, 245, 245] },
-                columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, 10: { fontStyle: 'bold' } }
+                columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, [4 + nFechas() + 1]: { fontStyle: 'bold' } }
             });
         });
 
@@ -755,16 +769,15 @@ function generarPDFTodo() {
             doc.text(normalizarTexto(key.toUpperCase()), 14, startY);
             startY += 2;
 
-            const datos = top5.map((c, i) => [i + 1, c.dorsal, normalizarTexto(c.nombre), normalizarTexto(c.equipo || ''),
-                c.ptos[0]||'-', c.ptos[1]||'-', c.ptos[2]||'-', c.ptos[3]||'-', c.ptos[4]||'-', c.veces, c.total]);
+            const datos = top5.map((c, i) => [i + 1, c.dorsal, normalizarTexto(c.nombre), normalizarTexto(c.equipo || '')].concat(celdasFechas(c, nFechas()), [c.veces, c.total]));
 
             doc.autoTable({
                 startY: startY,
-                head: [['Pos', 'Dor', 'Nombre', 'Equipo', 'I', 'II', 'III', 'IV', 'V', '#V', 'Total']],
+                head: [['Pos', 'Dor', 'Nombre', 'Equipo'].concat(ROMANOS.slice(0, nFechas()), ['#V', 'Total'])],
                 body: datos,
                 styles: { fontSize: 7.5, cellPadding: 1.5 },
                 headStyles: { fillColor: [40, 40, 40], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
-                columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, 10: { fontStyle: 'bold' } },
+                columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { halign: 'center', cellWidth: 12 }, [4 + nFechas() + 1]: { fontStyle: 'bold' } },
                 margin: { left: 14, right: 14 }
             });
             startY = doc.lastAutoTable.finalY + 8;

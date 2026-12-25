@@ -95,3 +95,7 @@ Decision de Nancy (29 nov 2026): usar el proyecto de Supabase de La Copa (`ijqal
 - Al sembrar `localStorage` para pruebas: la app guarda en `beforeunload`, asi que sembrar con `addInitScript` (una sola vez por sesion) y no con `evaluate` + `reload`.
 - Si el repo local da "bad object HEAD": clonar de nuevo.
 - Los cambios de estilo/estructura deben mantener los IDs existentes: `app.js` los busca por `getElementById` al cargar.
+
+
+## Serie hasta 7 fechas (dic 2026)
+`general.js`: `MAX_FECHAS = 7`, `ROMANOS`, `nFechas()`; columnas de la tabla, Top 5, CSV y PDF se arman según la cantidad de fechas configurada (2 a 7); `normalizarPtos()` completa con ceros los datos viejos de 5 fechas. Cantidad de fechas y fecha actual: máx. 7 en `index.html` y `general.html`.

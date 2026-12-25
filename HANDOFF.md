@@ -65,7 +65,7 @@ Decision de Nancy: **dos paginas separadas pero conectadas** (cronometro + `gene
 - Los corredores del cronometro tienen campos opcionales `cedula` y `uci` (registro, edicion, importacion CSV con columnas `Cedula` y `UCI_ID`, exportar base de datos, envio a la tabla general). Se guardan solo letras y numeros; cedulas en notacion cientifica de Excel se ignoran con aviso (hay que formatear la columna como Texto). `general.js` tambien acepta `CEDULA` y `UCI_ID` en la tabla acumulada y en los resultados importados.
 - general.js solo maneja 5 fechas de puntos (I a V) y la fecha actual debe ser <= 5.
 
-## Respaldo en la nube (Supabase) - implementado, falta activarlo con las tablas reales
+## Respaldo en la nube (Supabase) - implementado y ACTIVO
 
 Decision de Nancy (29 nov 2026): usar el proyecto de Supabase de La Copa (`ijqalxopeqyqfzwpfmfj`, llamado "inscripciones") **sin mezclar datos**, y **proteger con login** (opcion C).
 
@@ -74,11 +74,11 @@ Decision de Nancy (29 nov 2026): usar el proyecto de Supabase de La Copa (`ijqal
 - Cliente: `nube.js` (sin librerias; `fetch` directo a `/auth/v1` y `/rest/v1`), con la llave **anon** publica (la proteccion real es RLS). Sesion en `localStorage['cronometro_sb_sesion']` con refresco automatico del token.
 - UI: Configuraciones > 1 > **Respaldo en la nube** (boton **Iniciar sesion** tambien en `#CCFF33`, Guardar ahora, Cargar evento, Cargar serie, Cerrar sesion) y un **boton NUBE** en la barra superior derecha, color `#CCFF33` (pedido por Nancy): sin sesion abre el formulario de acceso; con sesion hace "Guardar ahora". Texto: NUBE / NUBE ... / NUBE OK / NUBE ! (con borde rojo si hay error).
 - Comportamiento: respaldo automatico cada 20 s (solo si cambio algo, hay sesion e internet); "Nueva competencia" sube el evento actual antes de borrar; "Cargar evento" guarda el actual y reemplaza los datos del navegador (usa `window.__noGuardar` para que el guardado automatico no pise lo cargado). La app sigue funcionando sin sesion y sin internet (localStorage).
-- Estado de pruebas: probado en navegador contra un Supabase **simulado** (login, subida, refresco de token, cargar evento, tablas inexistentes). **No probado contra el proyecto real** (falta que Nancy cree tablas y usuario).
+- Estado de pruebas: tablas `crono_*` creadas en el proyecto real (verificado: anon recibe "permission denied"). Nancy inició sesión con un usuario de Supabase Auth y **pudo respaldar en la nube (probado contra el proyecto real, dic 2026)**. Antes se había probado contra un Supabase simulado.
 
 ## Pendientes / ideas
 
-0. **Activar el respaldo en la nube (lo hace Nancy en Supabase):** correr `supabase/crono_schema.sql` en el SQL Editor y crear su usuario en Authentication > Users (Auto Confirm User); recomendado desactivar el registro de nuevos usuarios. Luego probar con un evento de practica.
+0. ~~Activar el respaldo en la nube~~ HECHO (tablas creadas, usuario creado, login y guardado probados por Nancy). Recomendado aún: desactivar "Allow new users to sign up" si ninguna otra app crea usuarios en ese proyecto.
 1. Probar el modo por vueltas en una carrera real o de practica.
 2. Probar el respaldo en la nube con las tablas reales; mas adelante, si hace falta, separar el evento en tablas por corredor/vuelta.
 3. Porcentaje de corte por categoria (hoy es uno solo para todo el evento) si hace falta.
